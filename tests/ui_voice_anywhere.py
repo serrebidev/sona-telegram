@@ -153,7 +153,7 @@ def locked(r):
     r.key("alt+m")
     r.expect("SAY Unlock Chats first.", "and there is no menu")
     r.key("alt+d")
-    r.expect("SAY Sona Telegram is locked.", "nor a box to write")
+    r.expect("SAY Unlock Chats first.", "nor a box to write")
     for what, more in (("says", {"who": BOB, "text": "Secret words"}), ("comes", {"who": CAROL})):
         r.voice(what, **more)
     r.never("SAY", 2)
