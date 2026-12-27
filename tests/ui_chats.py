@@ -12,17 +12,17 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import driver  # noqa: E402
 from standin_world import ME  # noqa: E402
 
-BOOK = "FOCUS list item|Book Club, group, pinned, 1 new message, 1 mention. Bob Example: Chapter three for next week. "
+BOOK = "FOCUS list item|Book Club, group, pinned, 1 unread, 1 mention. Bob Example: Chapter three for next week. "
 
 
 def tab_order(r):
     """Tab goes through the left side as in Unigram; each list and each
     row of tabs is one stop."""
-    forward = ["button|Open chat|Shortcut: Enter, in the list of chats.",
-               "button|Chat options|Everything you can do with the selected chat. Shortcut: The menu key",
-               "page tab|Chats", "button|Open menu|Open menu. Shortcut: F10 or Alt+M.",
-               "text|Search|Your chats, people and messages. Shortcut: Control+E or Control+Shift+F.",
-               "button|New message|New message. Writes to somebody", "page tab|All chats", "list item|Book Club"]
+    forward = ["button|Open chat|Enter in Chats.",
+               "button|Chat options|Menu or Shift+F10 in Chats.",
+               "page tab|Chats", "button|Open menu|Open menu. F10 or Alt+M.",
+               "text|Search|Chats, people, messages. Control+E or Control+Shift+F.",
+               "button|New message|New message. Also creates groups and channels.", "page tab|All chats", "list item|Book Club"]
     r.tab_order(forward)
     r.tab_order(list(reversed(forward))[1:] + ["list item|Book Club"], back=True)
 
@@ -33,9 +33,9 @@ def rows(r):
     r.expect("FOCUS list item|Archived chats, 1 chat, 1 with new messages", "above the chats: the archive")
     r.key("Down")
     r.expect(BOOK, "a group: what it is, what is new, who wrote what")
-    for words in ("Alice Example, 2 new messages. File: reading-list.txt, 2 kilobytes: The list for next month. ",
-                  "Sona Users, group, 3 new messages. ", "Quiz Bot, bot. Choose a level. ",
-                  "Sona News Chat, group, 60 new messages. Alice Example: Talk number 150. ",
+    for words in ("Alice Example, 2 unread. File: reading-list.txt, 2 kilobytes:... ",
+                  "Sona Users, group, 3 unread. ", "Quiz Bot, bot. Choose a level. ",
+                  "Sona News Chat, group, 60 unread. Alice Example: Talk number 150. ",
                   "Bob Example, muted. Muted chat message. ", "Sona News, channel. Sona News: hello. "):
         r.key("Down")
         r.expect("FOCUS list item|" + words, "Down: " + words.split(",")[0])

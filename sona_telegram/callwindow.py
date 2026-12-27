@@ -64,12 +64,11 @@ class CallWindow(Dialogs, Gtk.Window):
         self.mute_button = button("Mute", calls.mute, keys.shortcut("mute_call"))
         self.camera_button = button("Camera on", calls.show_camera, keys.shortcut("call_camera"))
         self.end_button = button("Hang up", self.end, keys.shortcut("end_call"))
-        self.sound_button = button("Devices...", self.sound, about="The microphone, the speaker and the camera.")
-        self.say_button = button("Say how it is", self.say, "F2 or Alt+T", "Who it is, how long already, and whether "
-                                 "the microphones are on.")
+        self.sound_button = button("Devices...", self.sound, about="Microphone, speaker, camera.")
+        self.say_button = button("Say how it is", self.say, "F2 or Alt+T", "Caller, duration, microphones.")
         self.emoji_button = button("", self.say_emoji)
-        self.write_button = button("Write to them", self.write, about="Opens the chat with them. The call goes on.")
-        self.chats_button = button("Go to the chats", self.leave, "Escape", "The call goes on.")
+        self.write_button = button("Write to them", self.write, about="Call continues.")
+        self.chats_button = button("Go to the chats", self.leave, "Escape", "Call continues.")
         self.help_button = button("Keys", self.help, "F1")
         for w in (self.name, self.how, button_row(self.answer_button, self.show_button, self.mute_button,
                                                       self.camera_button, self.end_button),
@@ -109,22 +108,21 @@ class CallWindow(Dialogs, Gtk.Window):
         if not call.they_show:
             self.seen = None
         self.screen.set_visible(call.they_show)
-        leaves = "Then you leave the %s." % voice.what(voice.now) if voice.now is not None else ""
+        leaves = "Leaves the %s." % voice.what(voice.now) if voice.now is not None else ""
         describe(self.answer_button, keys.shortcut("answer_call"), leaves)
         describe(self.show_button, "", leaves)
         for b in (self.mute_button, self.camera_button, self.say_button, self.write_button):
             b.set_visible(not rings)
         self.mute_button.set_label(calls.mute_words(call))
         describe(self.mute_button, keys.shortcut("mute_call"),
-                 "They don't hear you now." if call.muted else "Then they don't hear you.")
+                 "Microphone off." if call.muted else "Turns microphone off.")
         self.end_button.set_label(calls.end_words(call))
         self.chats_button.set_label("Stop the ringing" if rings else "Go to the chats")
-        describe(self.chats_button, "Escape", "This window goes, and you can still take the call in the window with "
-                 "your chats." if rings else "The call goes on.")
+        describe(self.chats_button, "Escape", "Answer from Chats." if rings else "Call continues.")
         self.emoji_button.set_visible(bool(call.emoji))
         if call.emoji:
             self.emoji_button.set_label(self.emoji_words())
-            describe(self.emoji_button, about="When %s has the same four, nobody else can listen." % calls.who(call))
+            describe(self.emoji_button, about="Verify all four emoji with %s." % calls.who(call))
         if focus is not None and not focus.get_visible():
             self.mute_button.grab_focus()
 

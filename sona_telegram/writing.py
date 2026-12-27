@@ -100,7 +100,7 @@ class Writing:
         sc.add(self.composer)
         self.emoji_button = icon_button("face-smile-symbolic", "Emoji, stickers and GIFs", self.emoji_menu,
                                         keys.shortcut("emoji"))
-        self.send_button = button("Send", self.key_send, "Enter, in the message box")
+        self.send_button = button("Send", self.key_send, "Enter in Message")
         self.send_button.set_no_show_all(True)
         self.record_button = button("Record a voice message", self.key_record, keys.shortcut("record"))
         self.send_options_button = icon_button("pan-down-symbolic", "Send options", self.send_options)
@@ -110,7 +110,7 @@ class Writing:
             if w is not sc:
                 w.set_valign(Gtk.Align.CENTER)
         box.pack_start(self.write_row, False, False, 0)
-        self.keyboard_buttons = Buttons("The bot's buttons")    # self.keyboard is the message they are of
+        self.keyboard_buttons = Buttons("Bot buttons")    # self.keyboard is the message they are of
         self.keyboard_buttons.set_no_show_all(True)
         box.pack_start(strip(self.keyboard_buttons), False, False, 0)
         self.bottom_label = label("")
@@ -681,14 +681,14 @@ class Writing:
         self.start_edit(m["id"], formatted)
         if self.composer.is_focus():
             # The keyboard was here already: nothing else says it.
-            self.announce("Editing your message: " + wording.shorten(wording.text_of(formatted), 200))
+            self.announce("Editing: " + wording.shorten(wording.text_of(formatted), wording.PREVIEW))
         self.composer.grab_focus()
 
     def start_edit(self, message_id, formatted):
         self.stop_reply_edit(quiet=True)
         self.editing = message_id
         self.fill_box(formatted)
-        self.show_state("Editing your message. Enter saves it, Escape stops editing.", "Message, editing your message")
+        self.show_state("Editing. Enter saves, Escape cancels.", "Message, editing")
         self.update_send_button()
 
     def key_edit_last(self):
@@ -937,7 +937,7 @@ class Writing:
         folder = config.private_dir(config.cache_dir())
         path = os.path.join(folder, "voice-%d.ogg" % int(time.time() * 1000))
         self.stop_playing()
-        self.announce("Recording. Control+R sends it, Escape throws it away.")
+        self.announce("Recording. Control+R sends, Escape discards.")
         self.show_state("Recording a voice message.", self.composer.get_accessible().get_name())
 
         # The microphone opens a moment later, so the words just said are
@@ -1110,7 +1110,7 @@ class Writing:
             used = self.make_poll("quiz" if b["type"].get("force_quiz") else
                                   "regular" if b["type"].get("force_regular") else "")
         else:
-            self.announce("This button needs one of Telegram's own programs.")
+            self.announce("Use an official Telegram app.")
             return
         if used and markup.get("one_time"):
             self.bot_answered(message["id"])

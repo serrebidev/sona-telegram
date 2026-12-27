@@ -115,7 +115,7 @@ def item_of(entry):
             box.pack_start(hint, False, False, 0)
             item.add(box)
             item.get_accessible().set_name(words)
-            item.get_accessible().set_description("Shortcut: %s." % key)
+            item.get_accessible().set_description("%s." % key)
             words += "|" + key
     item.words = words
     return item

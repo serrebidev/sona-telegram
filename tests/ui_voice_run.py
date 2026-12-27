@@ -32,7 +32,7 @@ def starts(r, title="", name="Sona Users"):
 def running(r):
     """A group with topics: it has a button on the page with the topics."""
     r.open_chat("Sona Users")
-    r.tab_to("button|Start a voice chat...|Shortcut: Alt+Shift+C.")
+    r.tab_to("button|Start a voice chat...|Alt+Shift+C.")
     r.key("space")
     r.expect("FOCUS text|Title|Not needed. Without it, it is called like the group.", "its title, if you want one")
     r.tab_order(["check box|Plan it for later|"])
@@ -44,7 +44,7 @@ def running(r):
     gets_in(r, "Reading evening, voice chat of Sona Users", says="You are in. 1 person. Your microphone is off.")
     time.sleep(1.5)
     r.key("Escape")
-    r.on("button|Go to the voice chat|", "Escape: the topics, and the button now leads to it")
+    r.on("button|Go to the voice chat", "Escape: the topics, and the button now leads to it")
     r.key("space")
     r.on("button|Unmute|", "like this", "Reading evening, voice chat of Sona Users")
     r.inject(*({"@type": "standinVoice", "what": "comes", "chat_id": USERS, "who": who, "mic": mic} for who, mic in (
@@ -202,7 +202,7 @@ def planning(r):
     r.expect("SAY You will be told when it starts.", "said")
     r.key("Return")
     r.expect("FOCUS list item|General", "the topics of the group")
-    r.tab_to("button|Voice chat planned for tomorrow 7:00 PM, Quiz night|What you can do about it. Shortcut: ")
+    r.tab_to("button|Voice chat planned for tomorrow 7:00 PM, Quiz night|Alt+Shift+C.")
     r.key("space")
     names = r.entries(key="")
     if names != ["Tell me when it starts", "Copy its link", "Start it now", "Its title...", "Call it off..."]:
@@ -258,7 +258,7 @@ def stream(r):
     r.world_is("speakers", [NEWS], key=NEWS)
     r.open_chat("Sona News,")
     r.key("alt+5")
-    r.tab_to("button|Start a live stream|Start a live stream. Shortcut: Alt+Shift+C.")
+    r.tab_to("button|Start a live stream|Start a live stream. Alt+Shift+C.")
     r.key("space")
     r.expect("FOCUS text|Title|Not needed. Without it, it is called like the channel.", "a channel has live streams")
     r.key("Return")

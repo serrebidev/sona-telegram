@@ -108,7 +108,7 @@ def log_in(r):
     r.type("banana")
     r.key("Return")
     r.expect("PAGE main", "logged in: the chats")
-    r.expect("FOCUS list item|Book Club, group, pinned, 1 new message, 1 mention", "the first chat has the keyboard")
+    r.expect("FOCUS list item|Book Club, group, pinned, 1 unread, 1 mention", "the first chat has the keyboard")
 
 
 def closed(r):
@@ -153,7 +153,7 @@ def in_background(r):
     r.expect("SPEAK Book Club, from Alice Example: Started at login", "started at login, a new message is spoken")
     r.program().wait(driver.TIMEOUT)
     r.focus()
-    r.expect("FOCUS list item|Book Club, group, pinned, 2 new messages", "opened from there: the chats")
+    r.expect("FOCUS list item|Book Club, group, pinned, 2 unread", "opened from there: the chats")
 
 
 def log_out(r):

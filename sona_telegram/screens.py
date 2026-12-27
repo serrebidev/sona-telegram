@@ -121,18 +121,18 @@ class SharedScreens:
         self.media_list.set_placeholder(self.media_placeholder)
         box.pack_start(scrolled(self.media_list), True, True, 0)
 
-        self.media_play_button = button("_Play", self.media_play_clicked, "Enter, on a voice message, music or a video",
-                                        "Plays the sound of the selected one. Press it again to stop.")
+        self.media_play_button = button("_Play", self.media_play_clicked, "Enter on audio or video",
+                                        "Press again to stop audio.")
         self.item_buttons = [
-            button("_Open", self.key_media_open, "Control+O", "Opens it with the usual program, a video with its picture."),
+            button("_Open", self.key_media_open, "Control+O", "Use the default app."),
             self.media_play_button,
-            button("_Save", self.key_media_save, "Control+S", "Saves it in your Downloads folder."),
+            button("_Save", self.key_media_save, "Control+S", "To Downloads."),
             button("Copy _link", self.key_media_copy_link, "Control+L"),
             button("_Go to the message", self.key_media_go, "Control+G"),
             button("Fo_rward...", self.media_forward, "Alt+R", "To another chat."),
             button("D_elete...", self.key_media_delete, "Delete"),
             button("Say agai_n", self.key_media_repeat, "F2"),
-            button("_More", self.media_more_clicked, "Down, at the end of the list",
+            button("_More", self.media_more_clicked, "Down at list end",
                    "Loads more of this kind."),
         ]
         box.pack_start(framed("The selected item", strip(button_row(*self.item_buttons))), False, False, 0)
@@ -176,16 +176,15 @@ class SharedScreens:
         self.info_call = put(button("_Call", lambda: self.call_chat(self.info_chat), keys.shortcut("call")))
         self.info_mute = put(button("M_ute", self.info_mute_clicked))
         self.info_media = put(button("Shared _media", self.key_shared_media, keys.shortcut("shared_media")))
-        self.info_copy = put(button("Copy the _link", self.key_info_copy_link, "Control+L",
-                                    "Copies the chat's link, to give to someone."))
+        self.info_copy = put(button("Copy the _link", self.key_info_copy_link, "Control+L"))
         self.info_contact = put(button("_Add to contacts",
                                        lambda: self.edit_contact(self.model.user_of(self.info_chat))))
         self.info_manage = put(button("Mana_ge", lambda: self.open_manage(self.info_chat),
-                                      about="Its name, its link, what members may do, its admins."))
+                                      about="Name, link, permissions, admins."))
         self.info_stories = put(button("_Stories", self.info_stories_clicked))
         self.info_add = put(button("A_dd members...", lambda: self.add_members(self.info_chat, self.members_added)))
         self.info_common = put(button("_Groups you share", self.groups_in_common))
-        self.info_more = put(button("Mo_re", self.info_options, about="Everything you can do with this chat."))
+        self.info_more = put(button("Mo_re", self.info_options))
         box.pack_start(strip(self.info_buttons), False, False, 0)
         self.members_label = label("Members:", wrap=False)
         box.pack_start(self.members_label, False, False, 0)
@@ -209,10 +208,10 @@ class SharedScreens:
         self.members_scroll = scrolled(self.member_list)
         box.pack_start(self.members_scroll, True, True, 0)
         self.member_open = button("Open a _chat with this member", self.key_member_open,
-                                  "Enter, in the list of members")
+                                  "Enter in Members")
         self.member_options = button("_What you can do with them", self.member_options_clicked,
-                                     "The menu key or Shift+F10")
-        self.member_more = button("More m_embers", self.members_more_clicked, "Down, at the end of the list")
+                                     "Menu or Shift+F10")
+        self.member_more = button("More m_embers", self.members_more_clicked, "Down at list end")
         self.member_buttons = button_row(self.member_open, self.member_options, self.member_more)
         box.pack_start(strip(self.member_buttons), False, False, 0)
         self.info_back_button = button("_Back", self.key_info_back, "Escape")
@@ -698,7 +697,7 @@ class SharedScreens:
         if shared.can_play(m):
             self.play_here(m)
         else:
-            self.announce("Only voice messages, music and the sound of videos play here. Open opens it with the "
+            self.announce("Play supports audio and video sound only. Open opens it with the "
                           "usual program.")
 
     def media_more_clicked(self):
@@ -774,7 +773,7 @@ class SharedScreens:
         elif shared.link_url(m):
             self.open_link(m)
         else:
-            self.announce("This has nothing to open. Control+G goes to the message.")
+            self.announce("Nothing to open. Control+G for message.")
 
     def open_link(self, m):
         self.follow_url(shared.link_url(m))
@@ -784,11 +783,11 @@ class SharedScreens:
         if m is None:
             return
         if attachment(m)[0] and not m.get("can_be_saved", True):
-            self.announce("This can't be saved: whoever sent it, or this chat, does not allow it.")
+            self.announce("Saving restricted by sender or chat.")
         elif attachment(m)[0]:
             self.save_attachment(m)
         elif shared.link_url(m):
-            self.announce("A link has no file to save. Control+L copies it.")
+            self.announce("No file. Control+L copies the link.")
         else:
             self.announce("This has no file to save.")
 

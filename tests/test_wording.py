@@ -250,9 +250,9 @@ class Messages(unittest.TestCase):
 class Chats(unittest.TestCase):
     def test_chat_row(self):
         self.assertEqual(wording.chat_words("Alice", 2, 0, True, True, "Hi", when="3:05 PM"),
-                         "Alice, pinned, 2 new messages, muted. Hi. 3:05 PM")
+                         "Alice, pinned, 2 unread, muted. Hi. 3:05 PM")
         self.assertEqual(wording.chat_words("Bob"), "Bob")
-        self.assertEqual(wording.chat_words("Club", 1, 1, kind="group"), "Club, group, 1 new message, 1 mention")
+        self.assertEqual(wording.chat_words("Club", 1, 1, kind="group"), "Club, group, 1 unread, 1 mention")
         # A draft, or what somebody is doing now, instead of the last message.
         self.assertEqual(wording.chat_words("Bob", preview="Hi", draft="Dear B"), "Bob. Draft: Dear B")
         self.assertEqual(wording.chat_words("Bob", preview="Hi", now_doing="typing"), "Bob. typing")
@@ -260,7 +260,8 @@ class Chats(unittest.TestCase):
     def test_preview(self):
         m = message(text("A long message " * 20))
         p = wording.preview_words(m, N, private=True)
-        self.assertTrue(p.startswith("A long message") and p.endswith("...") and len(p) <= 84)
+        self.assertEqual(p, "A long message A long message A long...")
+        self.assertEqual(wording.chat_words("Bob", draft="a" * 41), "Bob. Draft: " + "a" * 40 + "...")
         self.assertEqual(wording.preview_words(message(text("Hi")), N, private=False), "Alice Example: Hi")
         self.assertEqual(wording.preview_words(message(text("Hi"), is_outgoing=True), N, True), "You: Hi")
         # In Saved Messages, everything is yours: no need to say so.

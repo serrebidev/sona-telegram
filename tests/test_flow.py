@@ -61,10 +61,10 @@ class Flow(unittest.TestCase):
         self.assertEqual(m.listed(), [CLUB, ALICE, USERS, BOT, TALK, BOB, NEWS])
         s.ask({"@type": "loadChats", "chat_list": {"@type": "chatListArchive"}, "limit": 100})
         self.assertEqual(m.listed("archive"), [DAVE])
-        self.assertRegex(m.chat_words(ALICE), r"^Alice Example, 2 new messages\. File: reading-list\.txt, "
-                                              r"2 kilobytes: The list for next month\. ")
+        self.assertRegex(m.chat_words(ALICE), r"^Alice Example, 2 unread\. File: reading-list\.txt, "
+                                              r"2 kilobytes:\.\.\. ")
         self.assertRegex(m.chat_words(BOB), r"^Bob Example, muted\. Muted chat message\. ")
-        self.assertRegex(m.chat_words(CLUB), r"^Book Club, group, pinned, 1 new message, 1 mention\. Bob Example: Ch")
+        self.assertRegex(m.chat_words(CLUB), r"^Book Club, group, pinned, 1 unread, 1 mention\. Bob Example: Ch")
         self.assertRegex(m.chat_words(NEWS), r"^Sona News, channel\. Sona News: hello\. ")
         self.assertRegex(m.chat_words(BOT), r"^Quiz Bot, bot\. ")
         self.assertTrue(m.is_private(ALICE) and not m.is_private(CLUB))
@@ -218,7 +218,7 @@ class Flow(unittest.TestCase):
         self.assertIsNone(s.model.find(M(143)))
         self.assertEqual(s.model.listed()[:2], [CLUB, ALICE])
         self.assertTrue(s.model.chat_words(CLUB).startswith(
-            "Book Club, group, pinned, 2 new messages, 1 mention. Alice Example: Who"))
+            "Book Club, group, pinned, 2 unread, 1 mention. Alice Example: Who"))
 
     def test_edit_and_delete_from_elsewhere(self):
         s = self.s

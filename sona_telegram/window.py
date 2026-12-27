@@ -451,7 +451,7 @@ class Window(ChatList, ChatView, Writing, InlineBots, Sending, Playing, Actions,
         self.lock_entry.set_input_purpose(Gtk.InputPurpose.PASSWORD)
         self.lock_entry.get_accessible().set_name("Passcode")
         self.lock_entry.get_accessible().set_description(
-            "Sona Telegram is locked. Type your passcode, and press Enter.")
+            "Locked. Press Enter to unlock.")
         self.lock_entry.connect("activate", lambda *_: self.unlock())
         lab = label("Passcode:", wrap=False)
         lab.set_mnemonic_widget(self.lock_entry)

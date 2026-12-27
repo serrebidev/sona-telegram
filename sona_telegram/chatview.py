@@ -79,7 +79,7 @@ class ChatView:
         box.pack_start(head, False, False, 0)
 
         self.bars = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-        self.pinned_button = button("Pinned message", self.next_pinned, about="Goes to it, and next to the one before.")
+        self.pinned_button = button("Pinned message", self.next_pinned, about="Press again for older pins.")
         self.pinned_button.set_no_show_all(True)
         self.bar_shown = None
         self.action_bar = Gtk.Box(spacing=6)
@@ -96,7 +96,7 @@ class ChatView:
         self.search_entry.set_hexpand(True)
         self.search_bar.pack_start(self.search_entry, False, False, 0)
         found = Buttons("Search")
-        for b in (button("Find", self.key_find_in_chat, "Enter, in the search box"),
+        for b in (button("Find", self.key_find_in_chat, "Enter in Search"),
                   button("Next older match", self.key_next_match, "F3"),
                   button("Next newer match", self.key_previous_match, "Shift+F3"),
                   button("Close search", self.close_search, "Escape")):
@@ -127,25 +127,25 @@ class ChatView:
         self.message_scroll.add(self.message_list)
         box.pack_start(self.message_scroll, True, True, 0)
 
-        self.message_buttons = Buttons("The selected message")
+        self.message_buttons = Buttons("Message")
         put = self.message_buttons.put
         self.reply_button = put(button("Reply", self.key_reply, keys.shortcut("reply")))
         self.forward_button = put(button("Forward", self.key_forward_message, keys.shortcut("forward_message")))
         self.react_button = put(button("React", self.react_clicked,
-                                       about="Adds an emoji to the message, or takes it away."))
+                                       about="Toggle an emoji."))
         self.copy_button = put(button("Copy", self.key_copy, keys.shortcut("copy")))
-        self.edit_button = put(button("Edit", self.key_edit, keys.shortcut("edit"), "Edits your own message."))
+        self.edit_button = put(button("Edit", self.key_edit, keys.shortcut("edit"), "Your messages only."))
         self.delete_button = put(button("Delete", self.key_delete, keys.shortcut("delete")))
-        self.play_button = put(button("Play", self.play_clicked, "Space, on a voice message, music or a video",
-                                      "Plays the sound of it."))
-        self.open_button = put(button("Open", self.key_open_attachment, "Space, on a photo or a file"))
+        self.play_button = put(button("Play", self.play_clicked, "Space on audio or video",
+                                      "Audio only."))
+        self.open_button = put(button("Open", self.key_open_attachment, "Space on photos or files"))
         self.save_button = put(button("Save", self.key_save, keys.shortcut("save"),
-                                      "Saves its photo or file in your Downloads folder."))
+                                      "To Downloads."))
         self.call_again_button = put(button("Call them", lambda: self.call_chat(self.current_chat),
                                             keys.shortcut("call")))
-        self.more_button = put(button("Message options", self.message_options, "The menu key or Shift+F10"))
+        self.more_button = put(button("Message options", self.message_options, "Menu or Shift+F10"))
         # What a bot put under the selected message.
-        self.inline_buttons = Buttons("The message's own buttons")
+        self.inline_buttons = Buttons("Message buttons")
         self.inline_buttons.set_no_show_all(True)
         self.inline_shown = None
         box.pack_start(strip(self.inline_buttons), False, False, 0)
@@ -153,7 +153,7 @@ class ChatView:
         self.message_choosing = Gtk.Box(spacing=6)
         self.message_choosing_words = label("", wrap=False)
         self.message_choosing.pack_start(self.message_choosing_words, False, False, 0)
-        self.message_choosing_buttons = Buttons("The chosen messages")
+        self.message_choosing_buttons = Buttons("Selected messages")
         for text, do in (("Forward", self.key_forward_message), ("Copy", self.key_copy), ("Save", self.key_save),
                          ("Delete", self.key_delete)):
             self.message_choosing_buttons.put(button(text, do))
@@ -193,7 +193,7 @@ class ChatView:
             self.title_words.set_text(words)
             self.title_button.get_accessible().set_name(words)
             self.title_button.get_accessible().set_description(
-                "Opens the chat's info. Shortcut: %s." % keys.shortcut("chat_info"))
+                "Chat info. %s." % keys.shortcut("chat_info"))
         self.topics_button.set_visible(self.model.is_forum(self.current_chat))
         self.call_button.set_visible(self.may_call(self.current_chat))
         self.video_button.set_visible(self.may_video_call(self.current_chat))
@@ -843,8 +843,8 @@ class ChatView:
     def key_auto_read(self):
         on = not self.app.settings["read_open"]
         self.app.settings["read_open"] = on
-        self.announce("New messages of the open chat are read out." if on
-                      else "New messages of the open chat are not read out.")
+        self.announce("Read new messages aloud: on." if on
+                      else "Read new messages aloud: off.")
 
     # ----- pinned messages -----
     def load_pinned(self):

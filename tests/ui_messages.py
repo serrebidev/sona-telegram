@@ -44,8 +44,8 @@ def opening(r):
     r.expect("FOCUS list item|You: Yes, I will be there. ", "a message that they have seen")
     r.key("End")
     r.expect("FOCUS list item|" + LIST, "End: the newest, a file, and whose it is")
-    forward = ["button|Reply|Shortcut: Enter.", "button|Newest message|Shortcut: Control+End.",
-               "text|Message", "button|Attach file|Attach file. Shortcut: Control+O.", "button|Emoji, stickers and GIFs|",
+    forward = ["button|Reply|Enter.", "button|Newest message|Control+End.",
+               "text|Message", "button|Attach file|Attach file. Control+O.", "button|Emoji, stickers and GIFs|",
                "button|Record a voice message|", "button|More to send|", "button|Send options|", "button|Open menu", "text|Search", "button|New message", "page tab|All chats",
                "list item|Alice Example", "button|Open chat", "button|Chat options", "page tab|Chats",
                "button|Back to chats|", "button|Alice Example, last seen ", "button|Call|", "button|Video call|", "button|Search this chat|",
@@ -155,14 +155,14 @@ def editing(r):
     r.key("alt+2")
     r.expect("FOCUS list item|You: Replying to Alice Example. Yes, Friday", "Alt+2: the last message")
     r.key("BackSpace")
-    r.expect("FOCUS text|Message, editing your message", "Backspace: editing your message")
+    r.expect("FOCUS text|Message, editing", "Backspace: editing your message")
     r.type(" at six")
     r.key("Return")
     r.requested("editMessageText", lambda q: q["input_message_content"]["text"]["text"] == "Yes, Friday at six",
                 "Enter saves the edit")
     r.expect("SAY Saved.", "saving is said")
     r.key("Up")
-    r.expect("SAY Editing your message: Yes, Friday at six", "Up in the empty box: your last message, to edit")
+    r.expect("SAY Editing: Yes, Friday at six", "Up in the empty box: your last message, to edit")
     r.key("Escape")
     r.expect("SAY Edit stopped.", "Escape stops the edit")
     r.key("alt+2", "Up")
@@ -227,7 +227,7 @@ def searching(r):
     r.expect("Bring the book!", "Shift+F3: the newer one", kind="FOCUS")
     r.press_to("shift+Tab", "button|Find")
     r.key("Right")
-    r.expect("FOCUS button|Next older match|Shortcut: F3.", "the same as buttons")
+    r.expect("FOCUS button|Next older match|F3.", "the same as buttons")
     r.key("space")
     r.expect("FOCUS list item|Hi Sam! Are you coming", "Next older match")
     r.key("Escape")
@@ -252,11 +252,11 @@ def arriving(r):
     r.key("Down")
     r.expect("FOCUS list item|Are you still there?", "it stands at the end")
     r.key("alt+l")
-    r.expect("SAY New messages of the open chat are not read out.", "Alt+L: not read out any more")
+    r.expect("SAY Read new messages aloud: off.", "Alt+L: not read out any more")
     r.new(ALICE, 1018, "Hello?")
     r.never("SAY Hello?")
     r.key("alt+l")
-    r.expect("SAY New messages of the open chat are read out.", "Alt+L: read out again")
+    r.expect("SAY Read new messages aloud: on.", "Alt+L: read out again")
     r.inject({"@type": "standinNewMessage", "chat_id": CLUB, "id": M(43), "sender": BOB, "text": "Who brings snacks?"})
     r.expect("SOUND message-new-instant", "another chat's message: a sound")
     r.expect("SAY Book Club, from Bob Example: Who brings snacks?", "and a notice")

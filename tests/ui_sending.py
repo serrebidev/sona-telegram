@@ -275,7 +275,7 @@ def failing(r):
     r.key("Return")
     r.expect("SAY Sent.", "a good one goes")
     r.key("Up")
-    r.expect("SAY Editing your message: a good one", "Up in the empty box: your last message, to edit")
+    r.expect("SAY Editing: a good one", "Up in the empty box: your last message, to edit")
     r.key("ctrl+a")
     r.type("please refuse")
     r.key("Return")

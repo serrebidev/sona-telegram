@@ -43,11 +43,11 @@ class ChatList:
         self.filter = Gtk.SearchEntry()
         self.filter.set_placeholder_text("Search")
         self.filter.get_accessible().set_name("Search")
-        self.filter.set_tooltip_text("Your chats, people and messages. Shortcut: %s." % keys.shortcut("search_chats"))
+        self.filter.set_tooltip_text("Chats, people, messages. %s." % keys.shortcut("search_chats"))
         self.filter.set_hexpand(True)
         self.filter.connect("search-changed", lambda *_: self.search_typed())
         self.new_button = icon_button("document-edit-symbolic", "New message", self.key_new_chat,
-                                      keys.shortcut("new_chat"), "Writes to somebody, or makes a group or a channel.")
+                                      keys.shortcut("new_chat"), "Also creates groups and channels.")
         self.lock_button = icon_button("changes-prevent-symbolic", "Lock", self.key_lock, keys.shortcut("lock"))
         self.lock_button.set_no_show_all(True)
         for w in (self.menu_button, self.filter, self.new_button, self.lock_button):
@@ -88,7 +88,7 @@ class ChatList:
         self.choosing_bar = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         self.choosing_words = label("")
         self.choosing_bar.pack_start(self.choosing_words, False, False, 0)
-        self.choosing_buttons = Buttons("The chosen chats")
+        self.choosing_buttons = Buttons("Selected chats")
         for b in (button("Mark as read", lambda: self.with_chosen_chats(self.mark_chat_read, "marked as read")),
                   button("Mute", lambda: self.with_chosen_chats(lambda c: self.mute(c, FOREVER, quiet=True), "muted")),
                   button("Archive", lambda: self.with_chosen_chats(self.archive, "archived")),
@@ -100,9 +100,8 @@ class ChatList:
         box.pack_start(self.choosing_bar, False, False, 0)
 
         self.chat_buttons = button_row(
-            button("Open chat", self.open_selected_chat, "Enter, in the list of chats"),
-            button("Chat options", self.chat_options, "The menu key or Shift+F10, in the list of chats",
-                   "Everything you can do with the selected chat."))
+            button("Open chat", self.open_selected_chat, "Enter in Chats"),
+            button("Chat options", self.chat_options, "Menu or Shift+F10 in Chats"))
         self.open_chat_button, self.chat_options_button = self.chat_buttons.get_children()
         box.pack_start(self.chat_buttons, False, False, 0)
         self.bottom_tabs = Tabs("Sona Telegram", self.bottom_chosen)
@@ -308,7 +307,7 @@ class ChatList:
         if gone:
             # Deleted, here or on another device, while it was shown.
             if on_tabs or inside:
-                self.announce("That folder is not there any more. All chats.")
+                self.announce("Folder gone. All chats.")
             self.show_list(MAIN)
         if inside or on_tabs and not (self.folder_tabs.get_visible() and self.folder_tabs.focus()):
             self.to_chats()
@@ -319,7 +318,7 @@ class ChatList:
     def folder_by_step(self, by):
         names = [k for k, _n in self.model.lists()]
         if len(names) < 2:
-            self.announce("You have no chat folders. Settings, Chat folders, makes one.")
+            self.announce("No folders. Use Settings, Chat folders.")
             return
         here = names.index(self.list_key) if self.list_key in names else 0
         new = here + by
@@ -348,7 +347,7 @@ class ChatList:
 
     def key_to_folders(self):
         if len(self.folder_tabs.tabs) < 2:
-            self.announce("You have no chat folders. Settings, Chat folders, makes one.")
+            self.announce("No folders. Use Settings, Chat folders.")
             return
         self.show_side("left")
         self.show_left("chats")

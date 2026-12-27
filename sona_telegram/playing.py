@@ -159,7 +159,7 @@ class Playing:
         if can_play(m):
             self.play_here(m)
         else:
-            self.announce("Only voice messages, music and the sound of videos play here.")
+            self.announce("Play supports audio and video sound only.")
 
     def plays(self):
         if not self.app.player.playing:
@@ -281,7 +281,7 @@ class Playing:
                 self.announce("This message has no attachment.")
             return
         if not all(m.get("can_be_saved", True) for m in found):
-            self.announce("This can't be saved: whoever sent it, or this chat, does not allow it.")
+            self.announce("Saving restricted by sender or chat.")
             return
         for m in found:
             self.save_attachment(m)
