@@ -18,6 +18,7 @@ from gi.repository import Atk, GLib, Gtk  # noqa: E402
 from . import keys, menus, shared, widgets, wording  # noqa: E402
 from .model import attachment  # noqa: E402
 from .pages import PageList  # noqa: E402
+from .profile import ProfileLists  # noqa: E402
 from .settings import SettingsPages  # noqa: E402
 from .widgets import (Buttons, TextRow, button_row, describe, focus_list, framed, label,  # noqa: E402
                       put_text, read_only_text, scrolled, strip, take_row, visible_rows)
@@ -187,6 +188,8 @@ class SharedScreens:
         self.info_common = put(button("_Groups you share", self.groups_in_common))
         self.info_more = put(button("Mo_re", self.info_options, about="Everything you can do with this chat."))
         box.pack_start(strip(self.info_buttons), False, False, 0)
+        self.profile_lists = ProfileLists(self)
+        box.pack_start(self.profile_lists, True, True, 0)
         self.members_label = label("Members:", wrap=False)
         box.pack_start(self.members_label, False, False, 0)
         self.member_search = Gtk.SearchEntry()
@@ -240,6 +243,7 @@ class SharedScreens:
         return None
 
     def screens_clear(self):
+        self.profile_lists.reset(0)
         self.media = None
         self.media_chat = self.counting = 0
         self.info_chat = 0
@@ -850,6 +854,7 @@ class SharedScreens:
         """The page for this chat, with nothing but these words."""
         self.info_gen += 1
         self.info_chat = chat_id
+        self.profile_lists.reset(chat_id)
         self.info_link = ""
         title = self.model.chat(chat_id)
         self.info_heading.set_text("About " + title)
@@ -877,13 +882,16 @@ class SharedScreens:
             buffer.get_start_iter(), buffer.get_end_iter(), True), above=self.members_label.get_text(),
             shown=[w.get_visible() for w in self.members_parts()],
             members=[r.member for r in self.member_list.get_children()], row=chosen_key(self.member_list),
-            at=self.keyboard_at())
+            category=self.profile_lists.categories.key(), at=self.keyboard_at())
 
     def bring_info(self, kept):
         if kept["info_loading"]:
             self.load_info(kept["chat"])
             return
         self.empty_info(kept["chat"], kept["text"])
+        if kept["category"]:
+            categories = self.profile_lists.categories
+            categories.list.select_row(categories.row_of(kept["category"]))
         self.show_members(kept["members"], kept["members_done"])
         for n in INFO_KEPT:
             setattr(self, n, kept[n])
