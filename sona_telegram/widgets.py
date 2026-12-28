@@ -29,6 +29,29 @@ def bring_forward(window):
         window.present()
 
 
+# A theme shows words in another colour while the window is not in front.
+# GTK measures them all again for that, in every row, while a screen reader
+# waits. The words of the rows keep their colour, but for the selected one.
+STEADY = b"row:not(:selected):not(:disabled) > label { color: @theme_text_color; }"
+
+
+def answer_soon():
+    """The window answers a screen reader at once when it comes to the
+    front. The animations of a theme would lay it all out again for each
+    of their pictures."""
+    settings, provider = Gtk.Settings.get_default(), Gtk.CssProvider()
+    settings.set_property("gtk-enable-animations", False)
+
+    def look(*_):
+        # In a theme without that color, the words would be white on white.
+        known = Gtk.Label().get_style_context().lookup_color("theme_text_color")[0]
+        provider.load_from_data(STEADY if known else b"")
+    settings.connect("notify::gtk-theme-name", look)
+    look()
+    Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), provider,
+                                             Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+
+
 def key_parts(event):
     name = Gdk.keyval_name(event.keyval) or ""
     ctrl, shift, alt = (bool(event.state & m) for m in (
