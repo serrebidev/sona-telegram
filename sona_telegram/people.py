@@ -272,6 +272,11 @@ class People:
             m.is_forum(chat_id) and ("Topics", self.key_to_topics, keys.shortcut("to_topics")),
             m.is_forum(chat_id) and ("Show as topics" if not c.get("view_as_topics") else "Show as one chat",
                                      lambda: self.view_as_topics(chat_id, not c.get("view_as_topics"))),
+            channel and ("Similar channels", lambda: self.similar_channels(chat_id)),
+            channel and m.group_of(chat_id).get("has_direct_messages_group") and (
+                "Direct messages", lambda: self.channel_messages(chat_id)),
+            m.direct_inbox_chat(chat_id) and ("Conversations", lambda: self.direct_inbox(chat_id)),
+            me and ("Saved Messages tags", self.saved_tags),
             me and ("Saved Messages by chat", self.open_saved, keys.shortcut("to_topics")),
             self.pinned and ("Pinned messages...", self.all_pinned),
             c.get("has_scheduled_messages") and ("Reminders" if me else "Scheduled messages", self.open_scheduled),

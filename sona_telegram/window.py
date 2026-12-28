@@ -37,6 +37,7 @@ from .screens import SharedScreens  # noqa: E402
 from .sending import Sending  # noqa: E402
 from .settings import SettingsPages  # noqa: E402
 from .stories import Stories  # noqa: E402
+from .discovery import Discovery  # noqa: E402
 from .topics import Topics  # noqa: E402
 from .voicepages import VoicePages  # noqa: E402
 from .widgets import (Buttons, Stops, Tabs, button, button_row, focus_list, key_parts, label,  # noqa: E402
@@ -54,7 +55,7 @@ CONNECTION_WORDS = {
 }
 
 
-class Window(ChatList, ChatView, Writing, InlineBots, Sending, Playing, Actions, Links, Pages, People, Topics,
+class Window(ChatList, ChatView, Writing, InlineBots, Sending, Playing, Actions, Links, Pages, People, Topics, Discovery,
              Stories, Manage, SettingsPages, SharedScreens, Accounts, Login, CallPages, VoicePages, Stops, Dialogs,
              Gtk.ApplicationWindow):
     def __init__(self, app):
@@ -373,6 +374,8 @@ class Window(ChatList, ChatView, Writing, InlineBots, Sending, Playing, Actions,
             self.open_topics(self.current_chat, leave=True)
         elif self.model.saved_open():
             self.open_saved(leave=True)
+        elif (self.model.open_topic or {}).get("@type") == "messageTopicDirectMessages":
+            self.direct_inbox(self.current_chat, leave=True)
         elif self.model.open_topic and self.trail_at > 0:
             self.key_back()
         else:
@@ -423,6 +426,7 @@ class Window(ChatList, ChatView, Writing, InlineBots, Sending, Playing, Actions,
             ("Calls", self.open_calls), ("Stories", self.open_stories), None,
             ("Saved Messages", self.key_saved_messages, keys.shortcut("saved_messages")),
             archived and ("Archived chats", self.key_archive, keys.shortcut("archive")),
+            ("Search public posts...", self.search_public_posts),
             ("Downloads", self.key_downloads, keys.shortcut("downloads")), None,
             ("Settings", self.key_settings, keys.shortcut("settings")),
             self.app.settings["passcode"] and ("Lock", self.key_lock, keys.shortcut("lock")),

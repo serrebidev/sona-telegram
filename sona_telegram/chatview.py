@@ -300,6 +300,17 @@ class ChatView:
                 self.on_trail = False
             self.app.client.request(first, got)
             return
+        if self.model.direct_inbox_chat(chat_id) and not (topic or {}).get("direct_messages_chat_topic_id"):
+            if target:
+                def found(message):
+                    direct = message.get("topic_id") or {}
+                    if turn == self.turn and direct.get("direct_messages_chat_topic_id"):
+                        self.open_chat(chat_id, target=target, topic=direct)
+                turn = self.turn
+                self.ask({"@type": "getMessage", "chat_id": chat_id, "message_id": target}, found)
+            else:
+                self.direct_inbox(chat_id)
+            return
         if self.model.is_forum(chat_id) and topic is None and not target:
             c = self.model.chats[chat_id]
             if c.get("view_as_topics", True):
@@ -422,6 +433,9 @@ class ChatView:
         topic = self.model.open_topic or {}
         q = {"from_message_id": from_id, "offset": offset, "limit": limit}
         kind = topic.get("@type")
+        if kind == "messageTopicDirectMessages":
+            return dict(q, **{"@type": "getDirectMessagesChatTopicHistory", "chat_id": self.current_chat,
+                              "topic_id": topic["direct_messages_chat_topic_id"]})
         if kind == "messageTopicForum":
             return dict(q, **{"@type": "getForumTopicHistory", "chat_id": self.current_chat,
                               "forum_topic_id": topic["forum_topic_id"]})
@@ -815,6 +829,7 @@ class ChatView:
             return
         self.app.client.request({"@type": "viewMessages", "chat_id": self.current_chat, "message_ids": ids,
                                  "source": {"@type": {
+                                     "messageTopicDirectMessages": "messageSourceDirectMessagesChatTopicHistory",
                                      "messageTopicForum": "messageSourceForumTopicHistory",
                                      "messageTopicThread": "messageSourceMessageThreadHistory"}.get(
                                          (self.model.open_topic or {}).get("@type"), "messageSourceChatHistory")},
