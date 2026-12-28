@@ -22,7 +22,7 @@ def tab_order(r):
                "button|Chat options|Everything you can do with the selected chat. Shortcut: The menu key",
                "page tab|Chats", "button|Open menu|Open menu. Shortcut: F10 or Alt+M.",
                "text|Search|Your chats, people and messages. Shortcut: Control+E or Control+Shift+F.",
-               "button|New message|New message. Writes to somebody", "page tab|All chats", "list item|Book Club"]
+               "button|New|New.", "page tab|All chats", "list item|Book Club"]
     r.tab_order(forward)
     r.tab_order(list(reversed(forward))[1:] + ["list item|Book Club"], back=True)
 
@@ -121,7 +121,7 @@ def narrow(r):
     r.key("Escape")
     r.on("list item|Alice Example", "in a narrow window: Escape shows the chats")
     r.tab_order(["button|Open chat", "button|Chat options", "page tab|Chats", "button|Open menu", "text|Search",
-                 "button|New message", "page tab|All chats", "list item|Alice Example"])
+                 "button|New|New.", "page tab|All chats", "list item|Alice Example"])
     r.key("Return")
     r.expect("FOCUS list|Alice Example", "Enter shows the chat alone")
     for _ in range(14):

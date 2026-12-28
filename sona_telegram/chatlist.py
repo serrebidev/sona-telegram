@@ -1,5 +1,5 @@
 # Sona Telegram: the left side of the window, as in Unigram: the button
-# of the main menu, the Search box, New message, the chat folders, your
+# of the main menu, the Search box, New, the chat folders, your
 # chats with Stories and Archived chats on top, and Chats and Settings at
 # the bottom.
 #
@@ -46,8 +46,7 @@ class ChatList:
         self.filter.set_tooltip_text("Your chats, people and messages. Shortcut: %s." % keys.shortcut("search_chats"))
         self.filter.set_hexpand(True)
         self.filter.connect("search-changed", lambda *_: self.search_typed())
-        self.new_button = icon_button("document-edit-symbolic", "New message", self.key_new_chat,
-                                      keys.shortcut("new_chat"), "Writes to somebody, or makes a group or a channel.")
+        self.new_button = icon_button("document-edit-symbolic", "New", self.key_new_chat)
         self.lock_button = icon_button("changes-prevent-symbolic", "Lock", self.key_lock, keys.shortcut("lock"))
         self.lock_button.set_no_show_all(True)
         for w in (self.menu_button, self.filter, self.new_button, self.lock_button):

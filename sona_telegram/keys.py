@@ -331,7 +331,7 @@ def lines(entries):
                      for keys, _action, words in entries if words)
 
 
-HELP = """Sona Telegram is laid out like Unigram. On the left, from the top: the main menu button, the Search box, New message, the chat folders, your chats, and Chats and Settings. On the right: the open chat, with its name, its buttons, the messages, and the message box.
+HELP = """Sona Telegram is laid out like Unigram. On the left, from the top: the main menu button, the Search box, New, the chat folders, your chats, and Chats and Settings. On the right: the open chat, with its name, its buttons, the messages, and the message box.
 Tab goes through these in that order. In a list, the arrow keys go through it, and Tab leaves it.
 The menu key, or Shift+F10, on a chat, a message, a folder or a member opens a menu with everything you can do with it. Everything also has a button.
 
