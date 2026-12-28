@@ -17,7 +17,7 @@ import unicodedata
 from . import entities
 
 PREVIEW = 40
-LAST_MESSAGE_PREVIEW = 120
+LAST_MESSAGE_PREVIEW = 300
 SHORT = 80          # how much of a message a preview or a quote keeps
 
 
