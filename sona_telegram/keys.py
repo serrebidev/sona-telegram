@@ -23,6 +23,9 @@
 #   "info"        Chat info: anything else
 #   "page"        any other page on the right (settings, contacts...)
 #   "page_list"   a list on such a page
+#   "profile_list"  the Categories and Results lists of Chat info
+#   "member_buttons"  the buttons under the members of Chat info: the
+#                 info keys, and the arrows go from one to the next
 #   "login", "wait", "missing"   before you are logged in; "locked": the passcode
 #
 # No key here is used by Linda, Orca, GNOME or the Sona desktop inside a
@@ -36,12 +39,12 @@
 ENTER = ("Return", "KP_Enter", "ISO_Enter")
 DOWN = ("Down", "KP_Down", "Page_Down", "KP_Page_Down", "End", "KP_End")
 MEDIA_PLACES = ("media_types", "kind_buttons", "media_items", "media_search", "media")
-INFO_PLACES = ("info", "members")
+INFO_PLACES = ("info", "members", "profile_list", "member_buttons")
 LEFT_PLACES = ("chats", "search", "results", "tabs", "settings", "left_buttons", "left")
 CHAT_PLACES = ("messages", "composer", "chat_search", "buttons", "right")
 OUTSIDE = ("login", "wait", "missing", "locked")
 LISTS = ("chats", "results", "settings", "messages", "media_types", "kind_buttons", "media_items", "members",
-         "page_list")
+         "page_list", "profile_list")
 
 # (keys, action, what the help says). An empty help: said with another.
 WINDOW = [
@@ -263,6 +266,11 @@ def action(place, key, ctrl=False, shift=False, alt=False):
     # Tab leaves a list, instead of going through its rows one by one.
     if place in LISTS and lower in ("Tab", "ISO_Left_Tab", "KP_Tab") and not (ctrl or alt):
         return "tab_back" if shift or key == "ISO_Left_Tab" else "tab_out"
+    if place == "member_buttons" and not (ctrl or alt or shift):
+        if pressed in ("Left", "Up"):
+            return "button_left"
+        if pressed in ("Right", "Down"):
+            return "button_right"
     if place in MEDIA_PLACES or place in INFO_PLACES:
         own = media_action if place in MEDIA_PLACES else info_action
         if place in MEDIA_PLACES and ctrl and not (alt or shift) and lower in ("m", "i"):
@@ -404,13 +412,13 @@ HELP_INFO = """Sona Telegram, chat info.
 First, what the chat is: its name, whether it is a private chat, a group or a channel, what it is about, its link, and how many members it has.
 Then a row of buttons. Tab comes to it once; the Left and Right arrows go from one to the next, and Enter or Space presses it. They are Open the chat; Mute; Shared media; Copy the link; Add to contacts and the groups you share, for a person; Add members, where you may do that; Manage, for a group or channel you run; Stories, when there are some; and More, with everything else you can do with the chat.
 
-On a person, group or channel profile, Tab from the buttons to Categories. Use Up and Down to choose a category. Tab to its results and Shift+Tab back to Categories. Enter on a message opens it in the chat. For checklists and other kinds without a Telegram search filter, choose Search older messages to check another page.
-Control+M: the chat's photos, files, links and more. Control+L: copy the chat's link, to give to someone.
 The list of members, or a channel's subscribers, when Telegram lets you see them: each says the name, and whether they are the owner, an admin, a bot, or online. More are loaded as you go down. When Telegram does not let you see them, you hear why.
 Search the members, the box above the list in a big group: type a name there, then Enter to go to what was found.
 Enter on a member: open your private chat with them.
 The menu key, or Shift+F10, on a member: their info, and, in a group you run, their admin rights, what they may do, and Remove.
 Under the members are buttons for the same: Open a chat with this member, What you can do with them, and More members, which loads more.
+On a person, group or channel profile, Categories and their results come after the members. Use Up and Down to choose a category. Tab to its results and Shift+Tab back to Categories. Enter on a message opens it in the chat. For checklists and other kinds without a Telegram search filter, choose Search older messages to check another page.
+Control+M: the chat's photos, files, links and more. Control+L: copy the chat's link, to give to someone.
 Escape, or the Back button: back to where you were.
 F1: this help. Control+Q: quit."""
 

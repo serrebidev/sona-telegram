@@ -439,11 +439,22 @@ class Stops:
         return True
 
     def step_button(self, by):
-        row = self.get_focus()
+        focus = self.get_focus()
+        row = focus
         while row is not None and not isinstance(row, Buttons):
             row = row.get_parent()
         if row is not None:
             row.step(by)
+            return True
+        # A plain row of buttons, like the member buttons of Chat info:
+        # the arrows go from one to the next there too.
+        if focus is not None and focus.get_parent() is not None:
+            beside = [w for w in focus.get_parent().get_children()
+                      if w.get_can_focus() and w.get_visible() and w.get_sensitive()]
+            if focus in beside:
+                new = beside.index(focus) + by
+                if 0 <= new < len(beside):
+                    beside[new].grab_focus()
         return True
 
     def key_button_left(self):

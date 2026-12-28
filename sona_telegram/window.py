@@ -262,6 +262,10 @@ class Window(ChatList, ChatView, Writing, InlineBots, Sending, Playing, Actions,
                         (self.search_entry, "chat_search")):
             if inside(w):
                 return name
+        if page == "info" and inside(self.member_buttons):
+            return "member_buttons"
+        if page == "info" and inside(self.profile_lists):
+            return "profile_list"
         parent = focus.get_parent()
         while parent is not None and parent is not self.right_place:
             if isinstance(parent, Buttons):

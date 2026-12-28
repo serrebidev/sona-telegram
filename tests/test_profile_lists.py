@@ -1,10 +1,23 @@
-"""Run with PYTHONPATH=. xvfb-run -a python3 tests/profile_lists.py."""
+"""The Categories and Results lists of a profile: what they ask TDLib
+for, and where Tab goes between them. Needs a display: run it with
+xvfb-run -a python3 -m unittest tests.test_profile_lists, or it is
+skipped."""
 
+import unittest
 from types import SimpleNamespace
 
-from sona_telegram.model import Model
-from sona_telegram.profile import GLib, ProfileLists
-from sona_telegram.widgets import Gtk, Stops
+import helpers
+
+assert helpers.HERE  # it puts the program on the path
+
+try:
+    from sona_telegram.model import Model
+    from sona_telegram.profile import GLib, ProfileLists
+    from sona_telegram.widgets import Gtk, Stops
+    checked = Gtk.init_check()
+    HAVE = checked[0] if isinstance(checked, tuple) else bool(checked)
+except Exception:
+    HAVE = False
 
 
 def settle():
@@ -90,5 +103,11 @@ def run():
     print("Profile lists passed")
 
 
+@unittest.skipUnless(HAVE, "GTK is not here, or there is no display")
+class ProfileListsTest(unittest.TestCase):
+    def test_profile_lists(self):
+        run()
+
+
 if __name__ == "__main__":
-    run()
+    unittest.main()

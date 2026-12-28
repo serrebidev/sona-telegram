@@ -188,7 +188,6 @@ class SharedScreens:
         self.info_more = put(button("Mo_re", self.info_options))
         box.pack_start(strip(self.info_buttons), False, False, 0)
         self.profile_lists = ProfileLists(self)
-        box.pack_start(self.profile_lists, True, True, 0)
         self.members_label = label("Members:", wrap=False)
         box.pack_start(self.members_label, False, False, 0)
         self.member_search = Gtk.SearchEntry()
@@ -219,6 +218,10 @@ class SharedScreens:
         box.pack_start(strip(self.member_buttons), False, False, 0)
         self.info_back_button = button("_Back", self.key_info_back, "Escape")
         box.pack_start(button_row(self.info_back_button), False, False, 0)
+        # Last, so that the order of the rest of the page (the buttons,
+        # the members and their buttons, Back) is as it was before the
+        # profile lists came.
+        box.pack_start(self.profile_lists, True, True, 0)
         return box
 
     def screens_shown(self):
