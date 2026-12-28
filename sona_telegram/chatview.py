@@ -66,8 +66,7 @@ class ChatView:
                                        keys.shortcut("call"))
         self.video_button = icon_button("camera-web-symbolic", "Video call",
                                         lambda: self.call_chat(self.current_chat, True), keys.shortcut("video_call"))
-        self.search_button = icon_button("system-search-symbolic", "Search this chat", self.key_find,
-                                         keys.shortcut("find"))
+        self.search_button = icon_button("system-search-symbolic", "Search", self.key_find)
         self.options_button = icon_button("view-more-symbolic", "Actions menu", self.header_menu)
         head.pack_start(self.back_button, False, False, 0)
         head.pack_start(self.title_button, True, True, 0)
@@ -95,8 +94,8 @@ class ChatView:
         self.search_entry.get_accessible().set_name("Search this chat")
         self.search_entry.set_hexpand(True)
         self.search_bar.pack_start(self.search_entry, False, False, 0)
-        found = Buttons("Search")
-        for b in (button("Find", self.key_find_in_chat, "Enter in Search"),
+        found = Buttons("")
+        for b in (button("Search", self.key_find_in_chat),
                   button("Next older match", self.key_next_match, "F3"),
                   button("Next newer match", self.key_previous_match, "Shift+F3"),
                   button("Close search", self.close_search, "Escape")):

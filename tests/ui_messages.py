@@ -48,7 +48,7 @@ def opening(r):
                "text|Message", "button|Attach file|Attach file. Control+O.", "button|Emoji, stickers and GIFs|",
                "button|Record a voice message|", "button|More to send|", "button|Send options|", "button|Open menu", "text|Search", "button|New message", "page tab|All chats",
                "list item|Alice Example", "button|Open chat", "button|Chat options", "page tab|Chats",
-               "button|Back to chats|", "button|Alice Example, last seen ", "button|Call|", "button|Video call|", "button|Search this chat|",
+               "button|Back to chats|", "button|Alice Example, last seen ", "button|Call|", "button|Video call|", "button|Search|Search.",
                "button|Actions menu|Actions menu.", "list item|" + LIST]
     r.tab_order(forward)
 
@@ -226,7 +226,7 @@ def searching(r):
     r.expect("SAY No more found.", "there is none")
     r.key("shift+F3")
     r.expect("Bring the book!", "Shift+F3: the newer one", kind="FOCUS")
-    r.press_to("shift+Tab", "button|Find")
+    r.press_to("shift+Tab", "button|Search")
     r.key("Right")
     r.expect("FOCUS button|Next older match|F3.", "the same as buttons")
     r.key("space")
