@@ -12,7 +12,7 @@ from gi.repository import GLib, Gtk  # noqa: E402
 
 from . import keys, menus, wording  # noqa: E402
 from .model import ARCHIVE, MAIN, list_of  # noqa: E402
-from .widgets import (Buttons, Tabs, TextRow, button, button_row, focus_list, icon_button, label,  # noqa: E402
+from .widgets import (Buttons, Tabs, TextRow, button, focus_list, icon_button, label,  # noqa: E402
                       scrolled, strip)
 
 STORIES_ROW, ARCHIVE_ROW, BACK_ROW = "stories", "archive", "back"
@@ -98,12 +98,10 @@ class ChatList:
         self.choosing_bar.set_no_show_all(True)
         box.pack_start(self.choosing_bar, False, False, 0)
 
-        self.chat_buttons = button_row(
-            button("Open chat", self.open_selected_chat, "Enter, in the list of chats"),
-            button("Chat options", self.chat_options, "The menu key or Shift+F10, in the list of chats",
-                   "Everything you can do with the selected chat."))
-        self.open_chat_button, self.chat_options_button = self.chat_buttons.get_children()
-        box.pack_start(self.chat_buttons, False, False, 0)
+        self.chat_options_button = button(
+            "Chat options", self.chat_options, "The menu key or Shift+F10, in the list of chats",
+            "Everything you can do with the selected chat.")
+        box.pack_start(self.chat_options_button, False, False, 0)
         self.bottom_tabs = Tabs(None, self.bottom_chosen)
         self.bottom_tabs.fill([("chats", "Chats"), ("settings", "Settings")], "chats")
         box.pack_start(self.bottom_tabs, False, False, 0)
@@ -238,7 +236,7 @@ class ChatList:
             if focus is not None and focus.is_ancestor(self.left_stack):
                 self.set_focus(None)
             self.left_stack.set_visible_child_name(name)
-        self.chat_buttons.set_visible(name == "chats" and self.chosen_chats is None)
+        self.chat_options_button.set_visible(name == "chats" and self.chosen_chats is None)
         self.folder_tabs.set_visible(name == "chats" and len(self.folder_tabs.tabs) > 1)
         want = "settings" if name == "settings" else "chats"
         if self.bottom_tabs.active() != want:
@@ -404,13 +402,6 @@ class ChatList:
             self.open_found(row)
         else:
             self.chat_activated(row)
-
-    def open_selected_chat(self):
-        row = self.chat_list.get_selected_row()
-        if row is None:
-            self.announce("Choose a chat first.")
-            return
-        self.chat_activated(row)
 
     def chat_beside(self, by):
         ids = [r.key for r in self.chat_list.get_children() if not isinstance(r.key, str)]
@@ -681,7 +672,7 @@ class ChatList:
             self.stop_choosing_chats()
             return
         self.update_chat(chat_id)
-        self.chat_buttons.hide()
+        self.chat_options_button.hide()
         self.choosing_words.set_text(wording.plural(count, "chat") + " chosen")
         for w in self.choosing_bar.get_children():
             w.show_all()
@@ -697,7 +688,7 @@ class ChatList:
         focus = self.get_focus()
         inside = focus is not None and focus.is_ancestor(self.choosing_bar)
         self.choosing_bar.hide()
-        self.chat_buttons.show()
+        self.chat_options_button.show()
         if inside:
             self.to_chats()
         if not quiet:

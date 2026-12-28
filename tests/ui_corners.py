@@ -42,9 +42,7 @@ def nothing_yet(r):
     r.choose("Back to all chats")
     r.expect("FOCUS list item|", "leads back")
     r.to_chat("Quiz Bot")
-    r.key("Tab")
-    r.expect("FOCUS button|Open chat", "the button Open chat")
-    r.key("space")
+    r.key("Return")
     r.expect("FOCUS list|Quiz Bot", "opens it")
 
 

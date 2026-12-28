@@ -18,8 +18,7 @@ BOOK = "FOCUS list item|Book Club, group, pinned, 1 new message, 1 mention. Bob 
 def tab_order(r):
     """Tab goes through the left side as in Unigram; each list and each
     row of tabs is one stop."""
-    forward = ["button|Open chat|Shortcut: Enter, in the list of chats.",
-               "button|Chat options|Everything you can do with the selected chat. Shortcut: The menu key",
+    forward = ["button|Chat options|Everything you can do with the selected chat. Shortcut: The menu key",
                "page tab|Chats", "button|Open menu|Open menu. Shortcut: F10 or Alt+M.",
                "text|Search|Your chats, people and messages. Shortcut: Control+E or Control+Shift+F.",
                "button|New|New.", "page tab|All chats", "list item|Book Club"]
@@ -120,7 +119,7 @@ def narrow(r):
     r.xdo("windowsize", "--sync", window, "600", "700")
     r.key("Escape")
     r.on("list item|Alice Example", "in a narrow window: Escape shows the chats")
-    r.tab_order(["button|Open chat", "button|Chat options", "page tab|Chats", "button|Open menu", "text|Search",
+    r.tab_order(["button|Chat options", "page tab|Chats", "button|Open menu", "text|Search",
                  "button|New|New.", "page tab|All chats", "list item|Alice Example"])
     r.key("Return")
     r.expect("FOCUS list|Alice Example", "Enter shows the chat alone")
