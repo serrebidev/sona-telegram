@@ -368,3 +368,19 @@ class Sending:
             self.ask({"@type": "getInlineQueryResults", "bot_user_id": (result.get("type") or {}).get("user_id", 0),
                       "chat_id": chat_id, "query": words.strip(), "offset": ""}, found)
         self.ask({"@type": "searchPublicChat", "username": bot}, chat)
+
+    def send_video_note(self, path, duration=0, length=0, done="Video message sent."):
+        """Send a round video message file using TDLib's inputMessageVideoNote."""
+        if not self.may_write():
+            return
+        self.send_content({
+            "@type": "inputMessageVideoNote",
+            "video_note": {
+                "@type": "inputVideoNote",
+                "video_note": {"@type": "inputFileLocal", "path": path},
+                "thumbnail": None,
+                "duration": int(duration),
+                "length": int(length),
+            },
+            "self_destruct_type": None,
+        }, done=done)

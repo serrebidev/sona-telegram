@@ -650,6 +650,82 @@ class Stories:
                 "protect_content": not got["pass_on"]}, done="Posting your story.")
         self.ask({"@type": "canPostStory", "chat_id": chat_id}, may)
 
+    def post_video_story(self, path, caption="", privacy=None, duration=0.0, active_period=DAY,
+                         keep=False, protect=False):
+        """Post a video story using TDLib's inputStoryContentVideo."""
+        chat_id = self.model.me
+        if privacy is None:
+            privacy = {"@type": "storyPrivacySettingsEveryone", "except_user_ids": []}
+
+        def may(result):
+            why = wording.cant_post_words(result)
+            if why:
+                self.announce(why)
+                return
+            self.ask({
+                "@type": "postStory",
+                "chat_id": chat_id,
+                "content": {
+                    "@type": "inputStoryContentVideo",
+                    "video": {"@type": "inputFileLocal", "path": path},
+                    "added_sticker_file_ids": [],
+                    "duration": float(duration),
+                    "cover_frame_timestamp": 0.0,
+                    "is_animation": False,
+                },
+                "areas": None,
+                "caption": self.parsed((caption or "").strip()),
+                "music": None,
+                "privacy_settings": privacy,
+                "album_ids": [],
+                "active_period": int(active_period),
+                "from_story_full_id": None,
+                "is_posted_to_chat_page": bool(keep),
+                "protect_content": bool(protect),
+            }, done="Posting your video story.")
+
+        self.ask({"@type": "canPostStory", "chat_id": chat_id}, may)
+
+    def repost_story(self, story, caption="", privacy=None, active_period=DAY, keep=False, protect=False):
+        """Repost somebody else's story to your own profile."""
+        if not story or not story.get("poster_chat_id") or not story.get("id"):
+            return
+        if privacy is None:
+            privacy = {"@type": "storyPrivacySettingsEveryone", "except_user_ids": []}
+        self.ask({
+            "@type": "postStory",
+            "chat_id": self.model.me,
+            "content": {"@type": "inputStoryContentPhoto",
+                        "photo": {"@type": "inputFileId", "id": 0},
+                        "added_sticker_file_ids": []},
+            "areas": None,
+            "caption": self.parsed((caption or "").strip()),
+            "music": None,
+            "privacy_settings": privacy,
+            "album_ids": [],
+            "active_period": int(active_period),
+            "from_story_full_id": {
+                "@type": "storyFullId",
+                "poster_chat_id": story["poster_chat_id"],
+                "story_id": story["id"],
+            },
+            "is_posted_to_chat_page": bool(keep),
+            "protect_content": bool(protect),
+        }, done="Reposting story.")
+
+    def create_story_album(self, name, story_ids=None, done=None):
+        """Create a story album on your profile."""
+        clean = (name or "").strip()
+        if not clean:
+            self.announce("Type a name for the album first.")
+            return
+        self.ask({
+            "@type": "createStoryAlbum",
+            "story_poster_chat_id": self.model.me,
+            "name": clean,
+            "story_ids": list(story_ids or []),
+        }, lambda res: (self.announce("Story album created."), done and done(res)))
+
     # ----- what comes from Telegram -----
     def stories_clear(self):
         """Logged out: nothing of them is left."""
