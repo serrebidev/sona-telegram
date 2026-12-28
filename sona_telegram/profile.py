@@ -3,6 +3,8 @@
 
 import gi
 
+gi.require_version('Gdk', '3.0')
+
 from . import shared, wording
 from .pages import PageList
 
