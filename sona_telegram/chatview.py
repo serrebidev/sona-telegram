@@ -127,7 +127,7 @@ class ChatView:
         self.message_scroll.add(self.message_list)
         box.pack_start(self.message_scroll, True, True, 0)
 
-        self.message_buttons = Buttons("Message")
+        self.message_buttons = Buttons("Menu")
         put = self.message_buttons.put
         self.reply_button = put(button("Reply", self.key_reply, keys.shortcut("reply")))
         self.forward_button = put(button("Forward", self.key_forward_message, keys.shortcut("forward_message")))

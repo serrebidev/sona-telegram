@@ -170,7 +170,7 @@ class SharedScreens:
         sc.set_vexpand(False)
         sc.set_min_content_height(130)
         box.pack_start(sc, False, False, 0)
-        self.info_buttons = Buttons("This chat")
+        self.info_buttons = Buttons("Menu")
         put = self.info_buttons.put
         self.info_open = put(button("_Open the chat", self.info_open_chat))
         self.info_call = put(button("_Call", lambda: self.call_chat(self.info_chat), keys.shortcut("call")))
