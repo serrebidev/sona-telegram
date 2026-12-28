@@ -105,7 +105,7 @@ class ChatList:
                    "Everything you can do with the selected chat."))
         self.open_chat_button, self.chat_options_button = self.chat_buttons.get_children()
         box.pack_start(self.chat_buttons, False, False, 0)
-        self.bottom_tabs = Tabs("Sona Telegram", self.bottom_chosen)
+        self.bottom_tabs = Tabs(None, self.bottom_chosen)
         self.bottom_tabs.fill([("chats", "Chats"), ("settings", "Settings")], "chats")
         box.pack_start(self.bottom_tabs, False, False, 0)
         self.left_place = box

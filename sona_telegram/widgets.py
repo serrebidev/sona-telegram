@@ -297,8 +297,9 @@ class Tabs(Gtk.Box):
         self.chosen = chosen
         self.tabs = {}
         self.shown = None
-        self.get_accessible().set_name(name)
-        self.get_accessible().set_role(Atk.Role.PAGE_TAB_LIST)
+        if name:
+            self.get_accessible().set_name(name)
+            self.get_accessible().set_role(Atk.Role.PAGE_TAB_LIST)
 
     def fill(self, entries, active):
         """entries: (key, words)."""
