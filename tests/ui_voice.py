@@ -60,7 +60,7 @@ def listening(r):
     r.expect("voice chat now", "the row of the group says so")
     r.key("Return")
     r.on("list item|", "opens the group")
-    r.tab_to("button|Join the voice chat, 2 people|Shortcut: Alt+Shift+C.", back=True)
+    r.tab_to("button|Join the voice chat, 2 people|Alt+Shift+C.", back=True)
     r.key("space")
     q = r.requested("joinVideoChat", what="its button above the messages takes you in")
     how = q["join_parameters"]
@@ -72,11 +72,11 @@ def listening(r):
     r.expect("ROOM joined", "it hears what Telegram answered")
     r.expect("CALL SOUND connected", "a short sound says that you are there")
     r.expect("SAY You are in. 3 people. Your microphone is off. Alt+A switches it on.", "and words say more")
-    r.on("button|Unmute|Your microphone is off. Shortcut: Alt+A.", "the window of the voice chat", CLUB_VOICE)
+    r.on("button|Unmute|Your microphone is off. Alt+A.", "the window of the voice chat", CLUB_VOICE)
     time.sleep(0.8)
-    r.tab_order(["button|Leave|Shortcut: Alt+N.", "button|Say how it is|", "list item|You, microphone off",
-                 "button|Quieter|Shortcut: Left arrow.", "text|Message to everybody here", "button|Send|",
-                 "button|Microphone and speaker...|", "button|Voice chat options|", "button|Go to the chats|",
+    r.tab_order(["button|Leave|Alt+N.", "button|Say how it is|", "list item|You, microphone off",
+                 "button|Quieter|Left arrow.", "text|Message to everybody here", "button|Send|",
+                 "button|Microphone and speaker...", "button|Voice chat options|", "button|Go to the chats|",
                  "button|Keys|", "button|Unmute|"])
     r.tab_to("list item|You, microphone off")
     r.key("Down")
@@ -146,15 +146,15 @@ def listening(r):
     r.on("list item|", "Escape: the chats")
     if any("Join the voice chat" in stop for stop in r.go_round()):
         driver.fail("there is still a button to join it")
-    r.tab_to("button|Mute|Shortcut: Alt+A.")
+    r.tab_to("button|Mute|Alt+A.")
     r.key("Right")
-    r.expect("FOCUS button|Leave|Shortcut: Alt+N.", "the row at the top has the buttons for it")
+    r.expect("FOCUS button|Leave|Alt+N.", "the row at the top has the buttons for it")
     r.key("Right")
-    r.expect("FOCUS button|Go to the voice chat|", "and the way back")
+    r.expect("FOCUS button|Go to the voice chat", "and the way back")
     r.key("space")
     r.on("list item|Carol Sample", "with the keyboard where it was", CLUB_VOICE)
     r.key("Escape")
-    r.on("button|Go to the voice chat|", "back in the chats")
+    r.on("button|Go to the voice chat", "back in the chats")
     r.key("alt+a")
     r.expect("SAY Microphone off.", "its keys work here too")
     over(r)
@@ -204,7 +204,7 @@ def hand(r):
     r.to_chat("Book Club")
     r.key("alt+shift+c")
     r.expect("SAY You are in. 3 people. You may only listen. Alt+A raises your hand.", "you may only listen")
-    r.on("button|Raise your hand|You may only listen. Shortcut: Alt+A.", "the button for that", CLUB_VOICE)
+    r.on("button|Raise your hand|You may only listen. Alt+A.", "the button for that", CLUB_VOICE)
     r.key("alt+a")
     r.requested("toggleGroupCallParticipantIsHandRaised", lambda q: q["is_hand_raised"], "raises your hand")
     r.expect("SAY Your hand is up. An admin can let you speak.", "said")

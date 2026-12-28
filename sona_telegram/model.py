@@ -490,7 +490,7 @@ class Model:
             out.append(self.voice_words(chat_id) + " now")
         return out
 
-    def chat_words(self, chat_id, key=MAIN, now=None):
+    def chat_words(self, chat_id, key=MAIN, now=None, *, in_chat_list=False):
         c = self.chats.get(chat_id) or {}
         last = c.get("last_message") or {}
         draft = ((c.get("draft_message") or {}).get("content") or {})
@@ -499,8 +499,11 @@ class Model:
             # On its way, or it did not go out; else whether they saw it.
             when = wording.state_words(last) or (
                 "Seen, " if last.get("id", 0) <= c.get("last_read_outbox_message_id", 0) else "Sent ") + when
+        title = self.chat(chat_id)
+        if in_chat_list and self.user_of(chat_id) != self.me and self.user_info(chat_id).get("is_premium"):
+            title += ", Premium"
         return wording.chat_words(
-            self.chat(chat_id), self.unread_count(chat_id), c.get("unread_mention_count", 0),
+            title, self.unread_count(chat_id), c.get("unread_mention_count", 0),
             self.pinned(chat_id, key), self.is_muted(chat_id),
             wording.preview_words(last, self, self.is_private(chat_id)),
             kind=self.kind_words(chat_id), about=self.about(chat_id),
