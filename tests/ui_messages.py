@@ -44,7 +44,7 @@ def opening(r):
     r.expect("FOCUS list item|You: Yes, I will be there. ", "a message that they have seen")
     r.key("End")
     r.expect("FOCUS list item|" + LIST, "End: the newest, a file, and whose it is")
-    forward = ["button|Reply|Shortcut: Enter.", "button|Newest message|Shortcut: Control+End.",
+    forward = ["button|Reply|Shortcut: Enter.",
                "text|Message", "button|Attach file|Attach file. Shortcut: Control+O.", "button|Emoji, stickers and GIFs|",
                "button|Record a voice message|", "button|More to send|", "button|Send options|", "button|Open menu", "text|Search", "button|New message", "page tab|All chats",
                "list item|Alice Example", "button|Open chat", "button|Chat options", "page tab|Chats",
@@ -72,6 +72,11 @@ def buttons(r):
     r.expect("SAY Saved in Downloads as reading-list (2).txt.", "Control+S saves it too")
     r.key("space")
     r.expect("OPEN reading-list.txt", "Space opens it with the usual program")
+    r.key("Up")
+    r.expect(VOICE, "an older message")
+    r.press("Message options")
+    r.choose("Newest message", key="")
+    r.expect("FOCUS list item|" + LIST, "Newest message in Message options")
 
 
 def playing(r):

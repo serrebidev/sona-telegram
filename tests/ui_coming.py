@@ -91,24 +91,22 @@ def people(r):
 
 
 def mentions(r):
-    """Buttons go to where you were mentioned, and to new reactions."""
-    r.press_to("Tab", "button|Next mention, 1 new", 20)
-    r.key("space")
+    """Message options goes to where you were mentioned, and to new reactions."""
+    r.press("Message options")
+    r.choose("Next mention, 1 new", key="")
     r.expect("FOCUS list item|Bob Example: @sam_tester can you bring chairs?", "Next mention goes there")
     r.requested("searchChatMessages", lambda q: (q.get("filter") or {}).get("@type") == "searchMessagesFilterUnreadMention"
                 and q["chat_id"] == CLUB, "Telegram knows where")
     r.requested("viewMessages", lambda q: q["chat_id"] == CLUB and q["message_ids"] == [M(38)],
                 "you are on it: seen, though newer ones were read before")
-    r.key("Tab")
-    r.expect("FOCUS button|", "the buttons of the message")
-    r.wait_for(lambda: not any("Next mention" in x for x in r.go_round()), "and the button is gone")
+    r.wait_for(lambda: not any("Next mention" in x for x in r.entries()), "and the option is gone")
     r.inject({"@type": "updateMessageUnreadReactions", "chat_id": CLUB, "message_id": M(42),
               "unread_reaction_count": 1, "unread_reactions": [
                   {"@type": "unreadReaction", "type": {"@type": "reactionTypeEmoji", "emoji": "\u2764"},
                    "sender_id": world.user_id(ALICE), "is_big": False}]})
     time.sleep(0.5)
-    r.press_to("Tab", "button|Next reaction, 1 new", 20)
-    r.key("space")
+    r.press("Message options")
+    r.choose("Next reaction, 1 new", key="")
     r.expect("SAY There are no more.", "nothing there after all: said")
 
 
