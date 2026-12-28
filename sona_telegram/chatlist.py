@@ -126,7 +126,7 @@ class ChatList:
         return False
 
     def row_words(self, chat_id):
-        words = self.model.chat_words(chat_id, self.list_key)
+        words = self.model.chat_words(chat_id, self.list_key, in_chat_list=True)
         if self.chosen_chats is not None and chat_id in self.chosen_chats:
             words = "Chosen: " + words
         return words
