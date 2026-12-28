@@ -260,7 +260,9 @@ class Chats(unittest.TestCase):
     def test_preview(self):
         m = message(text("A long message " * 20))
         p = wording.preview_words(m, N, private=True)
-        self.assertEqual(p, "A long message A long message A long...")
+        self.assertEqual(p, "A long message " * 7 + "A long message...")
+        body = "My changes make things so much more useful when browsing the chat list."
+        self.assertEqual(wording.preview_words(message(text(body), is_outgoing=True), N, True), "You: " + body)
         self.assertEqual(wording.chat_words("Bob", draft="a" * 41), "Bob. Draft: " + "a" * 40 + "...")
         self.assertEqual(wording.preview_words(message(text("Hi")), N, private=False), "Alice Example: Hi")
         self.assertEqual(wording.preview_words(message(text("Hi"), is_outgoing=True), N, True), "You: Hi")

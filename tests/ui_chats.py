@@ -33,7 +33,7 @@ def rows(r):
     r.expect("FOCUS list item|Archived chats, 1 chat, 1 with new messages", "above the chats: the archive")
     r.key("Down")
     r.expect(BOOK, "a group: what it is, what is new, who wrote what")
-    for words in ("Alice Example, 2 unread. File: reading-list.txt, 2 kilobytes:... ",
+    for words in ("Alice Example, 2 unread. File: reading-list.txt, 2 kilobytes: The list for next month. ",
                   "Sona Users, group, 3 unread. ", "Quiz Bot, bot. Choose a level. ",
                   "Sona News Chat, group, 60 unread. Alice Example: Talk number 150. ",
                   "Bob Example, muted. Muted chat message. ", "Sona News, channel. Sona News: hello. "):

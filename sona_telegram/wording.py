@@ -17,6 +17,7 @@ import unicodedata
 from . import entities
 
 PREVIEW = 40
+LAST_MESSAGE_PREVIEW = 120
 SHORT = 80          # how much of a message a preview or a quote keeps
 
 
@@ -767,7 +768,7 @@ def preview_words(message, names, private):
         return ""
     who = sender_words(message, names)
     content = message.get("content") or {}
-    said = shorten(said_words(message, names, who), PREVIEW)
+    said = shorten(said_words(message, names, who), LAST_MESSAGE_PREVIEW)
     if media_words(content, names) is None:
         return "%s %s" % (who, said)
     sender = message.get("sender_id") or {}
