@@ -407,6 +407,8 @@ class SettingsPages:
             self.add_button(box, "Two-step password", self.two_step, "A password besides the code, for logging in.")
             self.add_button(box, "Passcode of this window", self.passcode_page,
                             "Asks for a passcode before it shows your chats.")
+            self.add_button(box, "Passkeys", self.passkeys_page,
+                            "Passkeys that can log in to your Telegram account.")
             self.add_button(box, "Websites you are logged in to with Telegram", self.websites)
             self.add_button(box, "New chats delete their messages...", self.default_delete)
             if got["ttl"].get("days"):
@@ -617,6 +619,40 @@ class SettingsPages:
             self.ask({"@type": "checkRecoveryEmailAddressCode", "code": got["code"].strip()}, self.password_saved)
         else:
             self.announce("It does not count yet. " + self.waits_for_code(state))
+
+    # ----- passkeys -----
+    def passkeys_page(self):
+        self.ask({"@type": "getLoginPasskeys"}, self.show_passkeys)
+
+    def show_passkeys(self, result):
+        items = (result or {}).get("passkeys") or []
+
+        def fill(box):
+            if not items:
+                self.add_words(box, "Your account has no passkeys yet. "
+                               "You can add a passkey in the Telegram app on a phone or supported browser.")
+                return
+            self.add_words(box, "These passkeys can log in to your Telegram account.")
+            for pk in items:
+                name = pk.get("name") or "Passkey"
+                added = wording.time_words(pk.get("addition_date")) if pk.get("addition_date") else ""
+                used = wording.time_words(pk.get("last_usage_date")) if pk.get("last_usage_date") else ""
+                parts = [name]
+                if added:
+                    parts.append("added " + added)
+                if used:
+                    parts.append("last used " + used)
+                self.add_button(box, ", ".join(parts), lambda p=pk: self.remove_passkey(p))
+
+        self.open_page("Passkeys", fill)
+
+    def remove_passkey(self, pk):
+        name = pk.get("name") or "Passkey"
+        if self.question("Remove passkey %s?" % name,
+                         "It will no longer be able to log in to your account.",
+                         (("_Remove", 1),)):
+            self.ask({"@type": "removeLoginPasskey", "passkey_id": pk["id"]},
+                     lambda *_: (self.announce("Passkey removed."), self.passkeys_page()))
 
     # ----- the passcode of this window -----
     def passcode_page(self):
