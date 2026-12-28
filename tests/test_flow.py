@@ -62,7 +62,7 @@ class Flow(unittest.TestCase):
         s.ask({"@type": "loadChats", "chat_list": {"@type": "chatListArchive"}, "limit": 100})
         self.assertEqual(m.listed("archive"), [DAVE])
         self.assertRegex(m.chat_words(ALICE), r"^Alice Example, 2 unread\. File: reading-list\.txt, "
-                                              r"2 kilobytes:\.\.\. ")
+                                              r"2 kilobytes: The list for next month\. ")
         self.assertRegex(m.chat_words(BOB), r"^Bob Example, muted\. Muted chat message\. ")
         self.assertRegex(m.chat_words(CLUB), r"^Book Club, group, pinned, 1 unread, 1 mention\. Bob Example: Ch")
         self.assertRegex(m.chat_words(NEWS), r"^Sona News, channel\. Sona News: hello\. ")
