@@ -56,6 +56,7 @@ def opening(r):
 def buttons(r):
     """What can be done with the message: one Tab stop, arrows inside."""
     r.key("Tab")
+    r.expect("SAY Menu", "Tab announces the menu on entry")
     r.expect("FOCUS button|Reply", "Tab: the buttons of the message")
     for name in ("Forward", "React", "Copy", "Delete", "Open", "Save", "Message options"):
         r.key("Right")
