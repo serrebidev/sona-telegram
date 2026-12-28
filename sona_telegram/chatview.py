@@ -162,15 +162,6 @@ class ChatView:
         self.message_choosing.set_no_show_all(True)
         self.message_choosing.hide()
         box.pack_start(self.message_choosing, False, False, 0)
-
-        self.jump_buttons = Buttons("Go to")
-        self.mention_button = self.jump_buttons.put(button("Next mention", self.next_mention))
-        self.reaction_button = self.jump_buttons.put(button("Next reaction", self.next_reaction))
-        self.vote_button = self.jump_buttons.put(button("Next vote", self.next_vote))
-        self.newest_button = self.jump_buttons.put(button("Newest message", self.key_newest, keys.shortcut("newest")))
-        for b in (self.mention_button, self.reaction_button, self.vote_button):
-            b.set_no_show_all(True)
-        box.pack_start(strip(self.jump_buttons), False, False, 0)
         box.pack_start(self.writing_part(), False, False, 0)
         self.search_bar.hide()
         return box
@@ -196,19 +187,6 @@ class ChatView:
         self.topics_button.set_visible(self.model.is_forum(self.current_chat))
         self.call_button.set_visible(self.may_call(self.current_chat))
         self.video_button.set_visible(self.may_video_call(self.current_chat))
-        c = self.model.counts(self.current_chat)
-        before = self.jump_buttons.usable()
-        for b, field, what in ((self.mention_button, "unread_mention_count", "mention"),
-                               (self.reaction_button, "unread_reaction_count", "reaction"),
-                               (self.vote_button, "unread_poll_vote_count", "vote")):
-            n = c.get(field) or 0
-            b.set_visible(bool(n))
-            b.set_label("Next %s, %d new" % (what, n))
-        jumps, focus = self.jump_buttons.usable(), self.get_focus()
-        if jumps != before and not (focus is not None and focus.is_ancestor(self.jump_buttons)):
-            self.jump_buttons.stop_at(jumps[0])         # Tab comes to what is new
-        unread = c.get("unread_count") or 0
-        self.newest_button.set_label("Newest message" + (", %d unread" % unread if unread else ""))
 
     def update_bars(self):
         """What is above the messages: its voice chat, what is pinned, and

@@ -153,7 +153,7 @@ class Actions:
     def selected_message_menu(self):
         row = self.message_list.get_selected_row()
         if row is not None and not row.key:
-            return [("Say this again", lambda: self.announce(row.text))]
+            return [("Say this again", lambda: self.announce(row.text)), None] + self.jump_entries()
         m = self.need_message()
         if m is None:
             return []
@@ -164,7 +164,18 @@ class Actions:
                     ("Delete %s..." % n, self.key_delete, keys.shortcut("delete")), None,
                     ("Choose this one too, or not", self.key_select_message, keys.shortcut("select_message")),
                     ("Stop choosing", self.stop_choosing_messages, "Escape")]
-        return self.message_menu(m)
+        return self.message_menu(m) + [None] + self.jump_entries()
+
+    def jump_entries(self):
+        c = self.model.counts(self.current_chat)
+        unread = c.get("unread_count") or 0
+        jumps = [("Next %s, %d new" % (what, c[field]), do)
+                 for field, what, do in (("unread_mention_count", "mention", self.next_mention),
+                                         ("unread_reaction_count", "reaction", self.next_reaction),
+                                         ("unread_poll_vote_count", "vote", self.next_vote))
+                 if c.get(field)]
+        return jumps + [("Newest message" + (", %d unread" % unread if unread else ""),
+                         self.key_newest, keys.shortcut("newest"))]
 
     def message_menu(self, m):
         can = self.allowed(m)
