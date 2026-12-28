@@ -23,7 +23,7 @@ def nothing_yet(r):
     r.key("ctrl+Tab")
     r.expect("SAY There is no other chat to go back to.", "Control+Tab, with no chat before this one")
     r.key("ctrl+f")
-    r.expect("FOCUS text|Search", "Control+F with no chat open: the search of everything")
+    r.expect("FOCUS text|Search for anything", "Control+F with no chat open: the search of everything")
     r.key("Escape")
     r.on("list item|", "Escape: the chats")
     r.key("Home")

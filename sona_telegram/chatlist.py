@@ -41,9 +41,7 @@ class ChatList:
         self.menu_button = icon_button("open-menu-symbolic", "Open menu", self.key_main_menu,
                                        keys.shortcut("main_menu"))
         self.filter = Gtk.SearchEntry()
-        self.filter.set_placeholder_text("Search")
-        self.filter.get_accessible().set_name("Search")
-        self.filter.set_tooltip_text("Your chats, people and messages. Shortcut: %s." % keys.shortcut("search_chats"))
+        self.filter.get_accessible().set_name("Search for anything")
         self.filter.set_hexpand(True)
         self.filter.connect("search-changed", lambda *_: self.search_typed())
         self.new_button = icon_button("document-edit-symbolic", "New", self.key_new_chat)
