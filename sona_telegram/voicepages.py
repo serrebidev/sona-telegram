@@ -141,7 +141,7 @@ class VoicePages:
         name = entry[0].rstrip(".") if entry else ""
         if name and self.voice_start.get_accessible().get_name() != name:
             self.voice_start.get_accessible().set_name(name)
-            self.voice_start.set_tooltip_text("%s. Shortcut: %s." % (name, keys.shortcut("call")))
+            self.voice_start.set_tooltip_text("%s. %s." % (name, keys.shortcut("call")))
         if self.tells_of_voice(self.selected_message()):
             self.update_message_buttons()
         return False
@@ -156,7 +156,7 @@ class VoicePages:
         """here: whether the keyboard, when it is on it, stays there."""
         if words != (b.get_label() or "") and not (here and self.only_count(b, words)):
             b.set_label(words)
-            describe(b, keys.shortcut("call"), "What you can do about it." if " planned for " in words else "")
+            describe(b, keys.shortcut("call"))
         b.set_visible(bool(words))
 
     def voice_known(self, _number):

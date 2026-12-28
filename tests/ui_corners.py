@@ -105,7 +105,7 @@ def no_folders(r):
             "@type": "chatFolderName", "text": world.text("Family")}}
     r.inject({"@type": "updateChatFolders", "main_chat_list_position": 0, "chat_folders": [
         dict(family, id=2, name=dict(family["name"], text=world.text("Channels")))]})
-    r.expect("SAY That folder is not there any more. All chats.", "deleted on another device: said")
+    r.expect("SAY Folder gone. All chats.", "deleted on another device: said")
     r.expect("FOCUS list item|", "the keyboard is on one of all chats")
     r.key("alt+4")
     r.expect("FOCUS page tab|All chats", "on the folders")
@@ -114,11 +114,11 @@ def no_folders(r):
     r.wait_for(lambda: r.key("Right") or r.last_focus().startswith("page tab|Family"),
                "other folders: the keyboard stays on the folders")
     r.inject({"@type": "updateChatFolders", "chat_folders": [], "main_chat_list_position": 0})
-    r.expect("SAY That folder is not there any more. All chats.", "none left: said")
+    r.expect("SAY Folder gone. All chats.", "none left: said")
     r.on("list item|", "and the keyboard goes to the chats")
     for key in ("alt+4", "ctrl+shift+Down"):
         r.key(key)
-        r.expect("SAY You have no chat folders. Settings, Chat folders, makes one.", key + " with no folders")
+        r.expect("SAY No folders. Use Settings, Chat folders.", key + " with no folders")
     r.inject({"@type": "updateChatPosition", "chat_id": DAVE, "position": {
         "@type": "chatPosition", "list": {"@type": "chatListArchive"}, "order": "0", "is_pinned": False}})
     r.wait_for(lambda: r.key("End", "Home", "Down") or "Archived chats" not in r.last_focus(),
@@ -180,7 +180,7 @@ def deleted(r):
     r.key("alt+2")
     r.expect("FOCUS list item|Bob Example: ", "at the reply")
     r.key("Left")
-    r.expect("SAY The message it replies to is not there any more.", "Left says that it is gone")
+    r.expect("SAY Original message unavailable.", "Left says that it is gone")
 
 
 def days(r):
@@ -313,7 +313,7 @@ def bot_buttons(r):
     r.choose("Buttons", "Later")
     r.expect("SAY This button is switched off.", "one that is off")
     r.choose("Buttons", "Pay")
-    r.expect("SAY This button needs one of Telegram's own programs.", "one that can't be done here")
+    r.expect("SAY Use an official Telegram app.", "one that can't be done here")
     r.choose("Buttons", "Who made it")
     r.expect("FOCUS list|Alice Example", "one that opens a chat")
 
@@ -389,7 +389,7 @@ def links(r):
     r.follow("tg://boost")
     r.expect("OPEN https://t.me/sonanews?boost", "one for the browser")
     r.follow("tg://premium_offer")
-    r.expect("SAY This link needs one of Telegram's own programs.", "and one that can't be done here")
+    r.expect("SAY Open in an official Telegram app.", "and one that can't be done here")
     r.follow("tg://msg?text=Hello")
     r.expect("FOCUS list item|", "words to send: to whom")
     r.press_to("Down", "list item|Bob Example")
@@ -445,7 +445,7 @@ def replies(r):
     r.key("Return")
     r.expect("SAY The message box is empty.", "Enter in the empty box")
     r.key("Up")
-    r.expect("SAY Editing your message: Gut", "Up: your last message, to change")
+    r.expect("SAY Editing: Gut", "Up: your last message, to change")
     r.key("ctrl+a", "BackSpace", "Return")
     r.expect("SAY The message box is empty. Delete takes a message away.", "an edit with no words left")
     r.key("Escape")

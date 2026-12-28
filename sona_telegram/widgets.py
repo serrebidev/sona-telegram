@@ -118,7 +118,7 @@ def describe(widget, shortcut="", about=""):
     screen reader reads after its name (its accessible description)."""
     parts = [about] if about else []
     if shortcut:
-        parts.append("Shortcut: %s." % shortcut)
+        parts.append("%s." % shortcut)
     tip, reads = " ".join(parts), widget.get_accessible()
     if tip != (reads.get_description() or ""):
         reads.set_description(tip)      # Orca reads it again each time, also when it is the same
@@ -240,11 +240,21 @@ class Buttons(Gtk.Box):
     """A row of buttons that is one Tab stop: the Left and Right arrows go
     from one to the next. Its key handling is keys.py's "buttons"."""
 
-    def __init__(self, name):
+    def __init__(self, name, announce=None):
         super().__init__(spacing=6)
         self.name = name
         self.current = None
-        self.get_accessible().set_name(name)
+        if announce:
+            # A named GTK box adds "panel" to the menu announcement.
+            self.connect("set-focus-child", self.entered, announce)
+        else:
+            self.get_accessible().set_name(name)
+
+    def entered(self, _box, child, announce):
+        if child is not None:
+            previous = self.get_toplevel().get_focus()
+            if previous is None or not previous.is_ancestor(self):
+                announce(self.name)
 
     def put(self, b):
         self.pack_start(b, False, False, 0)
@@ -450,7 +460,7 @@ def icon_button(icon, name, callback, shortcut="", about=""):
     b.get_accessible().set_name(name)
     parts = [about] if about else []
     if shortcut:
-        parts.append("Shortcut: %s." % shortcut)
+        parts.append("%s." % shortcut)
     b.set_tooltip_text(" ".join([name + "."] + parts))
     b.get_accessible().set_description(" ".join(parts))
     return b

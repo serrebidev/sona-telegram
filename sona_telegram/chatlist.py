@@ -84,7 +84,7 @@ class ChatList:
         self.choosing_bar = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         self.choosing_words = label("")
         self.choosing_bar.pack_start(self.choosing_words, False, False, 0)
-        self.choosing_buttons = Buttons("The chosen chats")
+        self.choosing_buttons = Buttons("Selected chats")
         for b in (button("Mark as read", lambda: self.with_chosen_chats(self.mark_chat_read, "marked as read")),
                   button("Mute", lambda: self.with_chosen_chats(lambda c: self.mute(c, FOREVER, quiet=True), "muted")),
                   button("Archive", lambda: self.with_chosen_chats(self.archive, "archived")),
@@ -96,8 +96,7 @@ class ChatList:
         box.pack_start(self.choosing_bar, False, False, 0)
 
         self.chat_options_button = button(
-            "Chat options", self.chat_options, "The menu key or Shift+F10, in the list of chats",
-            "Everything you can do with the selected chat.")
+            "Chat options", self.chat_options, "Menu or Shift+F10 in Chats")
         box.pack_start(self.chat_options_button, False, False, 0)
         self.bottom_tabs = Tabs(None, self.bottom_chosen)
         self.bottom_tabs.fill([("chats", "Chats"), ("settings", "Settings")], "chats")
@@ -121,7 +120,7 @@ class ChatList:
         return False
 
     def row_words(self, chat_id):
-        words = self.model.chat_words(chat_id, self.list_key)
+        words = self.model.chat_words(chat_id, self.list_key, in_chat_list=True)
         if self.chosen_chats is not None and chat_id in self.chosen_chats:
             words = "Chosen: " + words
         return words
@@ -302,7 +301,7 @@ class ChatList:
         if gone:
             # Deleted, here or on another device, while it was shown.
             if on_tabs or inside:
-                self.announce("That folder is not there any more. All chats.")
+                self.announce("Folder gone. All chats.")
             self.show_list(MAIN)
         if inside or on_tabs and not (self.folder_tabs.get_visible() and self.folder_tabs.focus()):
             self.to_chats()
@@ -313,7 +312,7 @@ class ChatList:
     def folder_by_step(self, by):
         names = [k for k, _n in self.model.lists()]
         if len(names) < 2:
-            self.announce("You have no chat folders. Settings, Chat folders, makes one.")
+            self.announce("No folders. Use Settings, Chat folders.")
             return
         here = names.index(self.list_key) if self.list_key in names else 0
         new = here + by
@@ -342,7 +341,7 @@ class ChatList:
 
     def key_to_folders(self):
         if len(self.folder_tabs.tabs) < 2:
-            self.announce("You have no chat folders. Settings, Chat folders, makes one.")
+            self.announce("No folders. Use Settings, Chat folders.")
             return
         self.show_side("left")
         self.show_left("chats")

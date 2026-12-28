@@ -12,13 +12,13 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import driver  # noqa: E402
 from standin_world import ME  # noqa: E402
 
-BOOK = "FOCUS list item|Book Club, group, pinned, 1 new message, 1 mention. Bob Example: Chapter three for next week. "
+BOOK = "FOCUS list item|Book Club, group, pinned, 1 unread, 1 mention. Bob Example: Chapter three for next week. "
 
 
 def tab_order(r):
     """Tab goes through the left side as in Unigram; each list and each
     row of tabs is one stop."""
-    forward = ["button|Chat options|Everything you can do with the selected chat. Shortcut: The menu key",
+    forward = ["button|Chat options|Menu or Shift+F10 in Chats.",
                "page tab|Chats", "button|Menu|Menu.",
                "text|Search for anything",
                "button|New|New.", "page tab|All chats", "list item|Book Club"]
@@ -35,9 +35,9 @@ def rows(r):
     r.expect("FOCUS list item|Archived chats, 1 chat, 1 with new messages", "above the chats: the archive")
     r.key("Down")
     r.expect(BOOK, "a group: what it is, what is new, who wrote what")
-    for words in ("Alice Example, 2 new messages. File: reading-list.txt, 2 kilobytes: The list for next month. ",
-                  "Sona Users, group, 3 new messages. ", "Quiz Bot, bot. Choose a level. ",
-                  "Sona News Chat, group, 60 new messages. Alice Example: Talk number 150. ",
+    for words in ("Alice Example, 2 unread. File: reading-list.txt, 2 kilobytes: The list for next month. ",
+                  "Sona Users, group, 3 unread. ", "Quiz Bot, bot. Choose a level. ",
+                  "Sona News Chat, group, 60 unread. Alice Example: Talk number 150. ",
                   "Bob Example, muted. Muted chat message. ", "Sona News, channel. Sona News: hello. "):
         r.key("Down")
         r.expect("FOCUS list item|" + words, "Down: " + words.split(",")[0])

@@ -353,7 +353,7 @@ class Actions:
                 self.announce("%s: %s" % (wording.origin_words(reply.get("origin"), self.model),
                                           wording.content_words(reply["content"], self.model)))
             else:
-                self.announce("The message it replies to is not there any more.")
+                self.announce("Original message unavailable.")
         self.app.client.request({"@type": "getRepliedMessage", "chat_id": m["chat_id"], "message_id": m["id"]}, answer)
 
     def key_text_window(self):
@@ -434,7 +434,7 @@ class Actions:
         if not found:
             return
         if not all(m.get("can_be_saved", True) for m in found):
-            self.announce("This can't be copied: whoever wrote it, or this chat, does not allow it.")
+            self.announce("Copying restricted by sender or chat.")
             return
         if len(found) == 1:
             text = self.full_text(found[0])
@@ -449,7 +449,7 @@ class Actions:
         def got(result):
             self.copy(result.get("link", ""))
             self.announce("Link copied." if result.get("is_public")
-                          else "Link copied. Only members of this chat can open it.")
+                          else "Link copied. Members only.")
         self.ask({"@type": "getMessageLink", "chat_id": m["chat_id"], "message_id": m["id"], "media_timestamp": 0,
                   "for_album": bool(int(m.get("media_album_id") or 0)),
                   "in_message_thread": bool(self.model.open_topic)}, got)
@@ -518,7 +518,7 @@ class Actions:
         box.pack_start(sc, True, True, 0)
         d.show_all()
         tv.grab_focus()
-        self.announce("Select the words with Shift and the arrow keys, then press Tab and Enter.")
+        self.announce("Select with Shift+arrows, then Tab, Enter.")
         buf = tv.get_buffer()
         answer = self.answer_of(d)
         bounds = buf.get_selection_bounds()
@@ -582,7 +582,7 @@ class Actions:
         """Asks where these messages of one chat go. None: they may not be
         forwarded; False: you chose no chat."""
         if any(not self.allowed(m).get("can_be_forwarded", True) for m in found[:20]):
-            self.announce("This chat does not let its messages be forwarded.")
+            self.announce("Forwarding disabled in this chat.")
             return None
 
         ids = sorted(m["id"] for m in found)
@@ -667,7 +667,7 @@ class Actions:
                     self.report(query, chosen[0], text)
             elif kind == "TextRequired":
                 more = self.ask_text("Report", "What is wrong", ok="_Report", many_lines=True,
-                                     about="You can leave this empty." if result.get("is_optional") else "")
+                                     about="Optional." if result.get("is_optional") else "")
                 if more is not None:
                     self.report(query, result.get("option_id", option), more)
             elif kind == "MessagesRequired":
@@ -732,7 +732,7 @@ class Actions:
             self.announce("You can't mark the tasks of this checklist.")
             return
         if not self.model.options.get("is_premium"):
-            self.announce("Only people with Telegram Premium can mark tasks as done.")
+            self.announce("Marking tasks requires Premium.")
             return
         tasks = ((m.get("content") or {}).get("list") or {}).get("tasks") or []
         done = [t["id"] for t in tasks if t.get("completed_by") or t.get("completion_date")]
@@ -753,7 +753,7 @@ class Actions:
     def translate(self, m):
         """By Telegram: what is in a secret chat never goes there."""
         if self.model.is_secret(m["chat_id"]):
-            self.announce("What is in a secret chat can't be translated: Telegram would have to read it.")
+            self.announce("No translation in secret chats. Telegram would see the text.")
             return
         self.translated({"@type": "translateMessageText", "chat_id": m["chat_id"], "message_id": m["id"]})
 
@@ -848,7 +848,7 @@ class Actions:
         elif kind == "inlineKeyboardButtonTypeDisabled":
             self.announce("This button is switched off.")
         else:
-            self.announce("This button needs one of Telegram's own programs.")
+            self.announce("Use an official Telegram app.")
 
     def switch_inline(self, m, what):
         """A button that asks the bot for something in the message box of
