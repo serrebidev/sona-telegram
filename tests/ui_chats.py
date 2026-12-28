@@ -19,9 +19,12 @@ def tab_order(r):
     """Tab goes through the left side as in Unigram; each list and each
     row of tabs is one stop."""
     forward = ["button|Chat options|Everything you can do with the selected chat. Shortcut: The menu key",
-               "page tab|Chats", "button|Open menu|Open menu. Shortcut: F10 or Alt+M.",
+               "page tab|Chats", "button|Menu|Menu.",
                "text|Search for anything",
                "button|New|New.", "page tab|All chats", "list item|Book Club"]
+    r.key("Alt_L")
+    r.expect("FOCUS menu item|My profile", "Alt alone opens the main menu")
+    r.key("Escape")
     r.tab_order(forward)
     r.tab_order(list(reversed(forward))[1:] + ["list item|Book Club"], back=True)
 
@@ -119,7 +122,7 @@ def narrow(r):
     r.xdo("windowsize", "--sync", window, "600", "700")
     r.key("Escape")
     r.on("list item|Alice Example", "in a narrow window: Escape shows the chats")
-    r.tab_order(["button|Chat options", "page tab|Chats", "button|Open menu", "text|Search for anything",
+    r.tab_order(["button|Chat options", "page tab|Chats", "button|Menu", "text|Search for anything",
                  "button|New|New.", "page tab|All chats", "list item|Alice Example"])
     r.key("Return")
     r.expect("FOCUS list|Alice Example", "Enter shows the chat alone")

@@ -46,7 +46,7 @@ def opening(r):
     r.expect("FOCUS list item|" + LIST, "End: the newest, a file, and whose it is")
     forward = ["button|Reply|Shortcut: Enter.", "button|Newest message|Shortcut: Control+End.",
                "text|Message", "button|Attach file|Attach file. Shortcut: Control+O.", "button|Emoji, stickers and GIFs|",
-               "button|Record a voice message|", "button|More to send|", "button|Send options|", "button|Open menu", "text|Search for anything", "button|New|New.", "page tab|All chats",
+               "button|Record a voice message|", "button|More to send|", "button|Send options|", "button|Menu", "text|Search for anything", "button|New|New.", "page tab|All chats",
                "list item|Alice Example", "button|Chat options", "page tab|Chats",
                "button|Back to chats|", "button|Alice Example, last seen ", "button|Call|", "button|Video call|", "button|Search this chat|",
                "button|Actions menu|Actions menu.", "list item|" + LIST]

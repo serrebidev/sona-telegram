@@ -88,7 +88,9 @@ class Window(ChatList, ChatView, Writing, InlineBots, Sending, Playing, Actions,
         box.pack_start(self.status, False, False, 0)
         self.add(box)
 
+        self.alt_pressed = None
         self.connect("key-press-event", self.on_key)
+        self.connect("key-release-event", self.on_key_release)
         self.connect("delete-event", self.on_close)
         self.connect("set-focus", self.on_focus)
         self.connect("notify::is-active", self.on_active)
@@ -273,7 +275,19 @@ class Window(ChatList, ChatView, Writing, InlineBots, Sending, Playing, Actions,
             return "page_list"
         return self.screens_place(focus) or page
 
+    def on_key_release(self, _window, event):
+        pressed, self.alt_pressed = self.alt_pressed, None
+        if pressed == event.keyval and keys.action(self.place(), "F10") == "main_menu":
+            self.key_main_menu()
+            return True
+        return False
+
     def on_key(self, _window, event):
+        # Wait for release so any intervening key cancels a standalone Alt.
+        self.alt_pressed = None
+        if event.keyval in (Gdk.KEY_Alt_L, Gdk.KEY_Alt_R) and not (
+                event.state & Gtk.accelerator_get_default_mod_mask()):
+            self.alt_pressed = event.keyval
         name, ctrl, shift, alt = key_parts(event)
         letter = name if name.isdigit() else chr(Gdk.keyval_to_unicode(event.keyval) or 32)
         self.key_char = letter.strip()
@@ -717,6 +731,7 @@ class Window(ChatList, ChatView, Writing, InlineBots, Sending, Playing, Actions,
 
     # ---------- in front, closing ----------
     def on_active(self, *_):
+        self.alt_pressed = None
         self.last_used = time.monotonic()
         self.app.check_online()
         if self.is_active():

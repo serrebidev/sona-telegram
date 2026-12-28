@@ -38,8 +38,7 @@ class ChatList:
         box.set_border_width(6)
 
         row = Gtk.Box(spacing=6)
-        self.menu_button = icon_button("open-menu-symbolic", "Open menu", self.key_main_menu,
-                                       keys.shortcut("main_menu"))
+        self.menu_button = icon_button("open-menu-symbolic", "Menu", self.key_main_menu)
         self.filter = Gtk.SearchEntry()
         self.filter.get_accessible().set_name("Search for anything")
         self.filter.set_hexpand(True)
