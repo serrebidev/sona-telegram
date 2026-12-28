@@ -128,6 +128,7 @@ MESSAGES = [
     ("ctrl+s", "save", "save its photo or file in your Downloads folder"),
     ("Left", "say_replied", "say the message it replies to; twice goes to it"),
     ("alt+w", "say_details", "say when it was sent, who has seen it, and its reactions"),
+    ("alt+r", "ocr_image", "read text in a photo or image with Tesseract OCR"),
     ("alt+c", "text_window", "its words in a window of their own, to read them line by line"),
     ("F2", "repeat", "say it again"),
     ("ctrl+space", "select_message", "select several messages, to forward, copy or delete them together"),

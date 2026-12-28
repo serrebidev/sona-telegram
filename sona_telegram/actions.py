@@ -13,7 +13,7 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk  # noqa: E402
 
-from . import config, emoji, entities, keys, languages, menus, notices, wording  # noqa: E402
+from . import config, emoji, entities, keys, languages, menus, notices, ocr, wording  # noqa: E402
 from .model import attachment, editable  # noqa: E402
 from .shared import can_play, has_picture  # noqa: E402
 from .widgets import button, pressed_at, read_only_text  # noqa: E402
@@ -219,6 +219,7 @@ class Actions:
                                   else ("Open", lambda: self.open_attachment(m), "Space")),
             attachment(m)[0] and m.get("can_be_saved", True) and ("Save", self.key_save, keys.shortcut("save")),
             can.get("can_recognize_speech") and ("Write down what it says", lambda: self.to_words(m)),
+            ocr.is_image_message(m) and ("Read text in image", lambda: self.ocr_message(m), keys.shortcut("ocr_image")),
             kind == "messageAnimation" and ("Add to your GIFs", lambda: self.keep_gif(m)),
             kind == "messageSticker" and ("Add to your favorite stickers", lambda: self.keep_sticker(m)),
             kind == "messageSticker" and str((content.get("sticker") or {}).get("set_id", "0")) != "0" and (
@@ -355,6 +356,43 @@ class Actions:
             else:
                 self.announce("The message it replies to is not there any more.")
         self.app.client.request({"@type": "getRepliedMessage", "chat_id": m["chat_id"], "message_id": m["id"]}, answer)
+
+    def key_ocr_image(self):
+        m = self.selected_message()
+        if m is None:
+            return
+        self.ocr_message(m)
+
+    def ocr_message(self, m):
+        """Read text in a photo, sticker, or image document with Tesseract OCR."""
+        if not ocr.is_image_message(m):
+            self.announce("This message is not an image.")
+            return
+        reason = ocr.unavailable_reason()
+        if reason:
+            self.announce(reason)
+            return
+        self.announce("Reading text in image.")
+
+        def got(path, _name):
+            import threading
+
+            def worker():
+                text, error = ocr.recognize_file(path)
+
+                def finish():
+                    if error:
+                        self.announce(error)
+                    elif not text:
+                        self.announce("No text found in this image.")
+                    else:
+                        self.announce(text)
+                        self.show_text("Text in image", text)
+                    return False
+                GLib.idle_add(finish)
+            threading.Thread(target=worker, daemon=True, name="sona-ocr").start()
+
+        self.with_file(m, got)
 
     def key_text_window(self):
         m = self.need_message()
