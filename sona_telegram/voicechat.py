@@ -77,6 +77,7 @@ class VoiceChat:
         self.state = "joining"
         self.room = None                # its sound
         self.muted = True               # your microphone
+        self.sharing_screen = False     # your screen share
         self.listens = False            # you may only listen, as far as we know before you are in
         self.people = {}                # key_of() of them: groupCallParticipant
         self.turn = {}                  # ... the how manyth they came
@@ -444,8 +445,66 @@ class Voice:
         self.leave(chat)
         self.end("You left the %s." % self.what(chat))
 
+    def toggle_screen_sharing(self):
+        """Start or stop sharing your screen in the current voice chat."""
+        chat = self.now
+        if chat is None:
+            return
+        if self.film(chat):
+            self.app.tell("Screen sharing is not available in a stream from another program.")
+            return
+        if chat.state == "joining" or not chat.me():
+            self.app.tell("Wait a moment, you are not in yet.")
+            return
+        if chat.sharing_screen:
+            self.stop_screen_sharing(chat)
+        else:
+            self.start_screen_sharing(chat)
+
+    def start_screen_sharing(self, chat):
+        """Ask Telegram to start screen sharing (requires PipeWire/portal capture)."""
+        source_id = 0
+        payload = ""
+        if chat.room is not None and hasattr(chat.room, "screen_payload"):
+            got = chat.room.screen_payload()
+            if got:
+                source_id, payload = got
+        if not payload:
+            self.app.tell("Screen sharing needs PipeWire video capture support in this build.")
+            return
+
+        def answer(result):
+            if result.get("@type") == "error":
+                chat.sharing_screen = False
+                self.app.tell("Screen sharing could not start. " + wording.error_words(result))
+            else:
+                chat.sharing_screen = True
+                self.app.tell("Screen sharing is on.")
+            self.changed()
+
+        chat.account.client.request({
+            "@type": "startGroupCallScreenSharing",
+            "group_call_id": chat.number,
+            "audio_source_id": source_id,
+            "payload": payload,
+        }, answer)
+
+    def stop_screen_sharing(self, chat):
+        """Stop sharing your screen in the current voice chat."""
+        chat.sharing_screen = False
+        chat.account.client.request({
+            "@type": "endGroupCallScreenSharing",
+            "group_call_id": chat.number,
+        }, lambda _r: None)
+        self.app.tell("Screen sharing is off.")
+        self.changed()
+
     def leave(self, chat):
         """Telegram is told that you are gone."""
+        if chat.sharing_screen:
+            chat.sharing_screen = False
+            chat.account.client.request({"@type": "endGroupCallScreenSharing",
+                                         "group_call_id": chat.number}, lambda _r: None)
         chat.account.client.request({"@type": "leaveGroupCall", "group_call_id": chat.number}, lambda _r: None)
 
     def speak_as(self, speaker):
@@ -657,6 +716,54 @@ class Voice:
         if self.now is not None and self.now.account is account:
             self.end()
         self.known = {key: told for key, told in self.known.items() if key[0] != account.number}
+
+    def create_link_call(self, account, payload="", audio_source_id=0, muted=True, done=None):
+        """Create an encrypted group call without a chat (link-based)."""
+        if not payload:
+            self.app.tell("Creating a standalone encrypted group call needs active WebRTC parameters.")
+            return
+        params = {
+            "@type": "groupCallJoinParameters",
+            "audio_source_id": audio_source_id,
+            "payload": payload,
+            "is_muted": muted,
+            "is_my_video_enabled": False,
+        }
+
+        def answer(result):
+            if result.get("@type") == "error":
+                self.app.tell("Could not start the group call. " + wording.error_words(result))
+                return
+            if done:
+                done(result)
+
+        account.client.request({"@type": "createGroupCall", "join_parameters": params}, answer)
+
+    def join_link_call(self, account, invite_link, payload="", audio_source_id=0, muted=True, done=None):
+        """Join an encrypted group call by its invite link."""
+        if not payload:
+            self.app.tell("Joining a standalone encrypted group call by link needs active WebRTC parameters.")
+            return
+        params = {
+            "@type": "groupCallJoinParameters",
+            "audio_source_id": audio_source_id,
+            "payload": payload,
+            "is_muted": muted,
+            "is_my_video_enabled": False,
+        }
+
+        def answer(result):
+            if result.get("@type") == "error":
+                self.app.tell("Could not join the group call. " + wording.error_words(result))
+                return
+            if done:
+                done(result)
+
+        account.client.request({
+            "@type": "joinGroupCall",
+            "input_group_call": {"@type": "inputGroupCallLink", "link": invite_link},
+            "join_parameters": params,
+        }, answer)
 
     def stop(self):
         """The program ends. Whether you were in one."""

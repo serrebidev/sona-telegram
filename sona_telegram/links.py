@@ -124,6 +124,9 @@ class Links:
         elif kind == "VideoChat":
             self.open_username(link.get("chat_username", ""),
                                lambda c: self.go_voice(c, link.get("invite_hash", "")))
+        elif kind == "GroupCall":
+            invite = link.get("invite_link", "") or address
+            self.app.voice.join_link_call(self.app.account, invite)
         elif kind == "SavedMessages":
             self.key_saved_messages()
         elif kind == "ContactsPage":

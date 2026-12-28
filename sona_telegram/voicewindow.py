@@ -51,6 +51,8 @@ class VoiceWindow(Stops, Dialogs, Gtk.Window):
         box.set_border_width(12)
         self.name, self.how = label(""), label("")
         self.mute_button = button("Unmute", voice.mute, keys.shortcut("mute_call"))
+        self.share_button = button("Share screen", voice.toggle_screen_sharing,
+                                   about="Share your screen in this voice chat when video capture is available.")
         self.end_button = button("Leave", voice.hang_up, keys.shortcut("end_call"))
         self.say_button = button("Say how it is", self.say, "F2 or Alt+T", "How many people are there, who speaks, and "
                                  "whether you can be heard.")
@@ -77,8 +79,15 @@ class VoiceWindow(Stops, Dialogs, Gtk.Window):
         self.more_button = button(wording.big(voice.what(chat)) + " options", self.more, "F10", "Inviting people, its "
                                   "title, its link, and what you want to hear of.")
         self.chats_button = button("Go to the chats", voice.app.show_window, "Escape", "The voice chat goes on.")
-        for w in (self.name, self.how, button_row(self.mute_button, self.end_button, self.say_button)):
+        for w in (self.name, self.how, button_row(self.mute_button, self.share_button, self.end_button, self.say_button)):
             box.pack_start(w, False, False, 0)
+        self.video_area = Gtk.DrawingArea()
+        self.video_area.set_size_request(320, 180)
+        self.video_area.set_no_show_all(True)
+        self.video_area.get_accessible().set_name("Live stream or shared screen video")
+        self._video_surface = None
+        self.video_area.connect("draw", self._draw_video)
+        box.pack_start(self.video_area, False, False, 0)
         box.pack_start(self.people, True, True, 0)
         box.pack_start(self.messages, True, True, 0)
         box.pack_start(self.writing, False, False, 0)
@@ -127,6 +136,12 @@ class VoiceWindow(Stops, Dialogs, Gtk.Window):
         if not speaks and self.mute_button.is_focus():
             self.say_button.grab_focus()
         self.mute_button.set_visible(bool(speaks))
+        share_label = "Stop sharing" if chat.sharing_screen else "Share screen"
+        if self.share_button.get_label() != share_label:
+            self.share_button.set_label(share_label)
+        self.share_button.set_visible(not voice.film(chat))
+        has_video = any(p.get("video_info") or p.get("screen_sharing_video_info") for p in chat.people.values())
+        self.video_area.set_visible(bool(has_video or self._video_surface is not None))
         describe(self.mute_button, keys.shortcut("mute_call"), voice.mine_words(chat) + ".")
         if person is not None:
             self.show_person(person)
@@ -150,6 +165,17 @@ class VoiceWindow(Stops, Dialogs, Gtk.Window):
             self.first_button().grab_focus()
         for w, on in shows.items():
             w.set_visible(on and not locked)
+
+    def _draw_video(self, widget, cr):
+        if self._video_surface is not None:
+            cr.set_source_surface(self._video_surface, 0, 0)
+            cr.paint()
+        return False
+
+    def show_video_surface(self, surface):
+        self._video_surface = surface
+        self.video_area.set_visible(surface is not None)
+        self.video_area.queue_draw()
 
     def show_person(self, key):
         """The row of somebody: made, changed or taken away."""
