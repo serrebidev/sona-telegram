@@ -18,7 +18,7 @@ try:
     from sona_telegram.widgets import TextRow
     checked = Gtk.init_check()
     HAVE = checked[0] if isinstance(checked, tuple) else bool(checked)
-except Exception:
+except (ImportError, ValueError):
     HAVE = False
 
 

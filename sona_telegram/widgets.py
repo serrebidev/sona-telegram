@@ -39,7 +39,10 @@ def answer_soon():
     """The window answers a screen reader at once when it comes to the
     front. The animations of a theme would lay it all out again for each
     of their pictures."""
-    settings, provider = Gtk.Settings.get_default(), Gtk.CssProvider()
+    settings = Gtk.Settings.get_default()
+    if settings is None:
+        return
+    provider = Gtk.CssProvider()
     settings.set_property("gtk-enable-animations", False)
 
     def look(*_):
