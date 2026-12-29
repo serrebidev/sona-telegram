@@ -16,6 +16,8 @@ class QrLogin(unittest.TestCase):
         window.announce = Mock()
         window.copy = Mock()
         window.locked = False
+        window.app = Mock()
+        window.app.account.adding = False
         for link in ("first", "second"):
             window.show_qr_confirmation(link)
             self.assertNotIn(link, window.wait_label.get_text())

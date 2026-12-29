@@ -57,6 +57,20 @@ def adding(r):
     r.expect("FOCUS list item|Book Club", "at the chats")
     r.requested("destroy", of(2), "and the other one goes")
     r.wait_for(lambda: not os.path.exists(folder(r, 2)), "nothing of it is left on the computer")
+    # From the QR code too.
+    r.choose("Add an account...", key="F10")
+    r.expect("FOCUS text|Phone number", "again")
+    r.whose = 2
+    r.tab_to("button|Log in with QR code")
+    r.key("space")
+    r.requested("requestQrCodeAuthentication", lambda q: len(q["other_user_ids"]) == 1,
+                "Telegram hears who is logged in here already")
+    r.whose = 1
+    r.expect("FOCUS button|Copy link", "the code is there")
+    r.tab_order(["button|Back to Sam Tester"])
+    r.key("space")
+    r.expect("PAGE main", "back from it")
+    r.on("list item|Book Club", "at the chats")
     # In the middle of it, while Telegram takes its time.
     r.choose("Add an account...", key="F10")
     r.expect("FOCUS text|Phone number", "once more")

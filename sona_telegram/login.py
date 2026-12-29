@@ -77,8 +77,17 @@ class Login:
         self.wait("Telegram asks you to confirm this login on another device. " + words, speak=first)
         self.qr_box.show()
         self.qr_copy.set_sensitive(bool(link))
+        account = self.app.account
+        self.qr_stop.set_label("_Back to " + account.before.name().replace("_", "__") if account.adding
+                               else "Use a _phone number")
         if first:
             self.qr_copy.grab_focus()
+
+    def stop_qr_login(self):
+        """TDLib takes no phone number while it waits for the other device:
+        it has to start anew. Nobody is logged in yet, so nothing is lost."""
+        if not self.key_stop_adding():
+            self.app.account.destroy()
 
     def _copy_qr_link(self, *_):
         if self._qr_link:
@@ -96,10 +105,15 @@ class Login:
         self.qr_image.get_accessible().set_name("QR code to scan with Telegram on your phone")
         self.qr_copy = Gtk.Button.new_with_mnemonic("_Copy link")
         self.qr_copy.connect("clicked", self._copy_qr_link)
+        self.qr_stop = Gtk.Button.new_with_mnemonic("Use a _phone number")
+        self.qr_stop.connect("clicked", lambda *_: self.stop_qr_login())
         self.qr_box.pack_start(self.qr_image, False, False, 0)
-        self.qr_box.pack_start(self.qr_copy, False, False, 0)
+        row = Gtk.Box(spacing=8)
+        row.pack_start(self.qr_copy, False, False, 0)
+        row.pack_start(self.qr_stop, False, False, 0)
+        self.qr_box.pack_start(row, False, False, 0)
         self.qr_image.show()
-        self.qr_copy.show()
+        row.show_all()
         box.pack_start(self.qr_box, False, False, 0)
         return box
 

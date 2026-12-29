@@ -22,6 +22,11 @@ class Account:
         self.account_days = 365
         self.sessions = world.sessions()
         self.session_days = 180
+        self.passkeys = [
+            {"@type": "passkey", "id": "k1", "name": "Phone", "addition_date": world.NOW - 86400 * 9,
+             "last_usage_date": world.NOW - 3600, "software_icon_custom_emoji_id": "0"},
+            {"@type": "passkey", "id": "k2", "name": "", "addition_date": world.NOW - 86400 * 3,
+             "last_usage_date": 0, "software_icon_custom_emoji_id": "0"}]
         self.websites = [{"@type": "connectedWebsite", "id": "31", "domain_name": "quiz.example", "bot_user_id": world.BOT,
                           "browser": "Firefox", "platform": "Linux", "log_in_date": NOW - world.DAY,
                           "last_active_date": NOW - 3600, "location": "Testland"}]
@@ -173,6 +178,12 @@ class Account:
 
     def do_setDefaultMessageAutoDeleteTime(self, q):
         self.delete_after = q["message_auto_delete_time"]["time"]
+
+    def do_getLoginPasskeys(self, q):
+        return {"@type": "passkeys", "passkeys": self.passkeys}
+
+    def do_removeLoginPasskey(self, q):
+        self.passkeys = [p for p in self.passkeys if p["id"] != q["passkey_id"]]
 
     def do_getConnectedWebsites(self, q):
         return {"@type": "connectedWebsites", "websites": self.websites}

@@ -457,6 +457,7 @@ HELP_LOGIN = """Sona Telegram, logging in.
 Type your phone number with its country code, like +1 555 123 4567, and press Enter.
 Telegram then sends you a code, in the Telegram app on another device, by text message or by a call. Type the code, and press Enter.
 If your account has a two-step verification password, type it next, and press Enter.
+Or press Log in with QR code, and scan the code with the Telegram app on a phone where you are logged in: Settings, Devices, Link Desktop Device. Copy link copies the address in the code instead. Use a phone number goes back.
 Use another number goes back to the phone number. Send the code again asks for a new code.
 When you add one more account, Escape, or the Back button, goes back to the one you have.
 F1: this help. Control+Q: quit."""
