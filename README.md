@@ -360,6 +360,10 @@ are said in words.
 - Left arrow: say the message it replies to; twice goes to it.
 - Alt+W: when it was sent, who has seen it, and its reactions.
 - Alt+C: its words in a window, to read them line by line.
+- Alt+R: the words in a picture, in a window: of a photo, a sticker, or a
+  picture sent as a file. Tesseract reads them on your computer, in the
+  language of your system when Tesseract has it, or in English. It says
+  so when it is not installed.
 - F2: say it again. Control+Space: choose several.
 - Control+Right and Control+Left: ten seconds on or back in what plays.
 - Control+F: search the chat. F3 goes to the next older match, Shift+F3
