@@ -20,7 +20,7 @@ def topics(r):
     r.expect("SAY Topics of Sona Users", "a group with topics opens as its topics")
     r.expect("FOCUS list item|General, pinned. Alice Example: Good morning everybody.", "the pinned one first")
     r.key("Down")
-    r.expect("FOCUS list item|Help, 3 new messages. Bob Example: That was it, thank you.", "one with new messages")
+    r.expect("FOCUS list item|Help, 3 unread. Bob Example: That was it, thank you.", "one with new messages")
     r.key("Return")
     r.expect("FOCUS list|Help", "Enter opens a topic")
     r.expect("FOCUS list item|Bob Example: My sound is gone.", "at its first new message")

@@ -184,9 +184,9 @@ def not_with_this(r):
     r.key("End")
     r.press_to("End", "Only for you", 5)
     r.key("ctrl+c")
-    r.expect("SAY This can't be copied", "a message that may not be copied")
+    r.expect("SAY Copying restricted by sender or chat.", "a message that may not be copied")
     r.key("alt+f")
-    r.expect("SAY This chat does not let its messages be forwarded.", "nor forwarded")
+    r.expect("SAY Forwarding disabled in this chat.", "nor forwarded")
 
 
 def run(r):

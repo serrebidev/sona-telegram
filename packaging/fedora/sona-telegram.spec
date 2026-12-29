@@ -51,6 +51,7 @@ Recommends:     gstreamer1-plugin-libav
 Recommends:     libcanberra-gtk3
 Recommends:     sound-theme-freedesktop
 Recommends:     xdg-user-dirs
+Recommends:     qrencode
 
 %description
 A Telegram program that is made to be used with a screen reader and the

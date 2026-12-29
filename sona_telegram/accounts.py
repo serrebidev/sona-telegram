@@ -33,7 +33,7 @@ class Accounts:
     def key_account_number(self):
         accounts, n = self.app.accounts, int(self.key_char or 1)
         if len(accounts) < 2:
-            self.announce("You have one account here. The main menu, %s, can add another one."
+            self.announce("One account. Add another from %s."
                           % keys.shortcut("main_menu").split(" or ")[0])
         elif n > len(accounts):
             self.announce("You have only %d accounts here." % len(accounts))
@@ -88,7 +88,7 @@ class Accounts:
             box.pack_start(self.account_list, True, True, 0)
             if app.room_for_more():
                 self.add_button(box, "Add an account...", self.add_account,
-                                "You log in with another phone number, and go from one account to the other.")
+                                "Sign in with another number.")
             self.add_check(box, "New messages of all accounts", app.settings["all_accounts"],
                            lambda on: app.settings.__setitem__("all_accounts", on),
                            "Off: you are told only those of the account that you see.")

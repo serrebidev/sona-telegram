@@ -3,10 +3,14 @@
 #
 # Copyright (C) 2026 Chase and the Sona team. GPL-3.0-or-later.
 
+import shutil
+import subprocess
+
 import gi
 
 gi.require_version("Gtk", "3.0")
-from gi.repository import GLib, Gtk  # noqa: E402
+gi.require_version("GdkPixbuf", "2.0")
+from gi.repository import GdkPixbuf, GLib, Gtk  # noqa: E402
 
 from . import config, notices, wording  # noqa: E402
 from .widgets import label, read_only_text  # noqa: E402
@@ -46,65 +50,57 @@ class Login:
 
         def answer(result):
             self.qr_button.set_sensitive(True)
-            if result.get("@type") == "error":
+            if self.step == "phone" and result.get("@type") == "error":
                 self.login_failed(result)
         self.app.client.request({"@type": "requestQrCodeAuthentication", "other_user_ids": other_ids}, answer)
 
     def show_qr_confirmation(self, link):
-        """Show the QR confirmation link and optional QR code image."""
-        self.step = "qr"
-        words = (
-            "Confirm this login on another device where you are logged in to Telegram "
-            "(Settings, Devices, Link Desktop Device)."
-        )
-        if link:
-            words += " Login link: " + link
-        self.wait(words, speak=True)
+        """Refresh in place. Keep the short-lived login link out of speech and process arguments."""
+        self.step = None
+        first = not self._qr_link
         self._qr_link = link
-        if hasattr(self, "wait_box") and self.wait_box is not None:
-            self._update_qr_controls(link)
-
-    def _update_qr_controls(self, link):
-        if getattr(self, "_qr_row", None) is not None:
-            self._qr_row.destroy()
-            self._qr_row = None
-        if not link:
-            return
-        row = Gtk.Box(spacing=8)
-        copy_btn = Gtk.Button.new_with_mnemonic("_Copy link")
-        copy_btn.connect("clicked", lambda *_: self._copy_qr_link(link))
-        row.pack_start(copy_btn, False, False, 0)
-        import shutil
-        import subprocess
-        import tempfile
-        qrencode = shutil.which("qrencode")
-        if qrencode:
+        self.qr_image.clear()
+        words = "On your phone open Telegram, Settings, Devices, Link Desktop Device."
+        program = shutil.which("qrencode")
+        if program and link:
             try:
-                tmp = tempfile.NamedTemporaryFile(suffix=".png", delete=False)
-                tmp.close()
-                subprocess.run([qrencode, "-o", tmp.name, "-s", "6", link], check=True, timeout=5)
-                img = Gtk.Image.new_from_file(tmp.name)
-                img.get_accessible().set_name("QR code to scan with Telegram on your phone")
-                self.wait_box.pack_start(img, False, False, 0)
-                img.show()
-                row._qr_img = img
-            except (OSError, subprocess.SubprocessError):
+                image = subprocess.run([program, "-o", "-", "-s", "6"], input=link.encode(),
+                                       capture_output=True, timeout=5, check=True)
+                loader = GdkPixbuf.PixbufLoader.new_with_type("png")
+                loader.write(image.stdout)
+                loader.close()
+                self.qr_image.set_from_pixbuf(loader.get_pixbuf())
+            except (OSError, GLib.Error, subprocess.SubprocessError):
                 pass
-        self.wait_box.pack_start(row, False, False, 0)
-        row.show_all()
-        self._qr_row = row
+        if self.qr_image.get_pixbuf() is None:
+            words = "No QR image available. Copy the login link only to your own device."
+        self.wait("Telegram asks you to confirm this login on another device. " + words, speak=first)
+        self.qr_box.show()
+        self.qr_copy.set_sensitive(bool(link))
+        if first:
+            self.qr_copy.grab_focus()
 
-    def _copy_qr_link(self, link):
-        if hasattr(self, "copy"):
-            self.copy(link)
-        self.announce("Login link copied.")
+    def _copy_qr_link(self, *_):
+        if self._qr_link:
+            self.copy(self._qr_link)
+            self.announce("Login link copied.")
 
     def wait_page(self):
         box, _ = self.page_box(TITLE)
         self.wait_label = label("Starting Telegram.")
         box.pack_start(self.wait_label, False, False, 0)
-        self.wait_box = box
-        self._qr_row = None
+        self._qr_link = ""
+        self.qr_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        self.qr_box.set_no_show_all(True)
+        self.qr_image = Gtk.Image()
+        self.qr_image.get_accessible().set_name("QR code to scan with Telegram on your phone")
+        self.qr_copy = Gtk.Button.new_with_mnemonic("_Copy link")
+        self.qr_copy.connect("clicked", self._copy_qr_link)
+        self.qr_box.pack_start(self.qr_image, False, False, 0)
+        self.qr_box.pack_start(self.qr_copy, False, False, 0)
+        self.qr_image.show()
+        self.qr_copy.show()
+        box.pack_start(self.qr_box, False, False, 0)
         return box
 
     def missing_page(self):
@@ -138,11 +134,11 @@ class Login:
         grid = Gtk.Grid(column_spacing=8, row_spacing=8)
         self.login_rows = {}
         steps = [
-            ("phone", "_Phone number:", "Your phone number with its country code, like +1 555 123 4567"),
+            ("phone", "_Phone number:", "Include country code, e.g. +1 555 123 4567"),
             ("code", "_Code from Telegram:", ""),
             ("password", "Two-step _password:", ""),
             ("recovery", "_Code from your email:", ""),
-            ("email", "_Email address:", "Telegram asks for an email address for logging in"),
+            ("email", "_Email address:", "Login email"),
             ("email_code", "Code from the _email:", ""),
         ]
         for n, (step, text, hint) in enumerate(steps):
@@ -181,7 +177,7 @@ class Login:
         self.qr_button = Gtk.Button.new_with_mnemonic("Log in with _QR code")
         self.qr_button.connect("clicked", lambda *_: self.start_qr_login())
         self.login_back = Gtk.Button.new_with_mnemonic("_Back")
-        self.login_back.set_tooltip_text("Shortcut: Escape.")
+        self.login_back.set_tooltip_text("Escape.")
         self.login_back.connect("clicked", lambda *_: self.key_stop_adding())
         for b in (self.next_button, self.qr_button, self.resend_button, self.forgot_button,
                   self.other_number, self.login_back):
@@ -218,9 +214,16 @@ class Login:
         if account.adding:
             self.login_back.set_label("_Back to " + account.before.name().replace("_", "__"))
 
+    def clear_qr(self):
+        self._qr_link = ""
+        self.qr_box.hide()
+        self.qr_image.clear()
+
     def login_clear(self):
         """What was typed goes, and nothing is waited for any more."""
         self.step = None
+        self.clear_qr()
+        self.qr_button.set_sensitive(True)
         self.next_button.set_sensitive(True)
         for _label, entry in self.login_rows.values():
             entry.set_text("")
@@ -302,25 +305,24 @@ class Login:
         kind = state.get("@type", "")
         if self.locked and self.app.account.adding:
             return          # it is shown when you unlock
+        if kind != "authorizationStateWaitOtherDeviceConfirmation":
+            self.clear_qr()
         if kind == "authorizationStateWaitPhoneNumber":
-            self.show_step("phone", "Type your phone number with its country code, and press Enter.")
+            self.show_step("phone", "Include country code. Press Enter.")
         elif kind == "authorizationStateWaitCode":
             self.show_step("code", wording.code_type_words(state.get("code_info"), self.app.client.execute)
-                           + " Type the code, and press Enter.")
+                           + " Press Enter to submit.")
         elif kind == "authorizationStateWaitPassword":
             pattern = state.get("recovery_email_address_pattern")
             if pattern:
-                self.show_step("recovery", "Telegram sent a code to your recovery email, %s. Type it, and press "
-                               "Enter. It switches the two-step password off." % pattern)
+                self.show_step("recovery", "Code sent to %s. Enter disables the two-step password." % pattern)
                 return
             hint = state.get("password_hint")
-            self.show_step("password", "Your account has a two-step verification password. Type it, "
-                           "and press Enter." + (" Its hint: %s." % hint if hint else ""))
+            self.show_step("password", "Press Enter to submit." + (" Hint: %s." % hint if hint else ""))
         elif kind == "authorizationStateWaitEmailAddress":
-            self.show_step("email", "Telegram asks for an email address for logging in. Type it, "
-                           "and press Enter.")
+            self.show_step("email", "Login email. Press Enter to submit.")
         elif kind == "authorizationStateWaitEmailCode":
-            self.show_step("email_code", "Telegram sent a code to your email. Type it, and press Enter.")
+            self.show_step("email_code", "Check your email. Press Enter to submit.")
         elif kind in OTHER_WAYS:
             # Nothing can be done about it here, but to try again.
             stays = self.step == "phone"

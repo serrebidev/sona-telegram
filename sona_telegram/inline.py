@@ -92,7 +92,7 @@ class InlineBots:
     def press_inline(self, bot, what):
         """The button that some bots give above what they found."""
         if what.get("@type") != "inlineQueryResultsButtonTypeStartBot":
-            self.announce("This button needs one of Telegram's own programs.")
+            self.announce("Use an official Telegram app.")
             return
 
         def chat(result):

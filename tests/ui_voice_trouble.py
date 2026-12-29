@@ -121,7 +121,7 @@ def with_calls(r):
     """Somebody calls you, or you call somebody."""
     in_the_club(r)
     r.they("comes")
-    r.on("button|Answer|Then you leave the voice chat. Shortcut: Alt+Y.", "somebody calls",
+    r.on("button|Answer|Leaves the voice chat. Alt+Y.", "somebody calls",
          "Alice Example is calling you")
     pause(r)
     r.key("alt+n")
@@ -245,7 +245,7 @@ def message(r):
     r.press("Join the voice chat, 1 person")
     gets_in(r)
     r.key("Escape")
-    r.on("button|Go to the voice chat|", "now its button leads to the window")
+    r.on("button|Go to the voice chat", "now its button leads to the window")
     r.key("space")
     r.on("button|Unmute|", "like this", CLUB_VOICE)
     leaves(r)

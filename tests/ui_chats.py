@@ -12,17 +12,19 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import driver  # noqa: E402
 from standin_world import ME  # noqa: E402
 
-BOOK = "FOCUS list item|Book Club, group, pinned, 1 new message, 1 mention. Bob Example: Chapter three for next week. "
+BOOK = "FOCUS list item|Book Club, group, pinned, 1 unread, 1 mention. Bob Example: Chapter three for next week. "
 
 
 def tab_order(r):
     """Tab goes through the left side as in Unigram; each list and each
     row of tabs is one stop."""
-    forward = ["button|Open chat|Shortcut: Enter, in the list of chats.",
-               "button|Chat options|Everything you can do with the selected chat. Shortcut: The menu key",
-               "page tab|Chats", "button|Open menu|Open menu. Shortcut: F10 or Alt+M.",
-               "text|Search|Your chats, people and messages. Shortcut: Control+E or Control+Shift+F.",
-               "button|New message|New message. Writes to somebody", "page tab|All chats", "list item|Book Club"]
+    forward = ["button|Chat options|Menu or Shift+F10 in Chats.",
+               "page tab|Chats", "button|Menu|Menu.",
+               "text|Search for anything",
+               "button|New|New.", "page tab|All chats", "list item|Book Club"]
+    r.key("Alt_L")
+    r.expect("FOCUS menu item|My profile", "Alt alone opens the main menu")
+    r.key("Escape")
     r.tab_order(forward)
     r.tab_order(list(reversed(forward))[1:] + ["list item|Book Club"], back=True)
 
@@ -33,9 +35,9 @@ def rows(r):
     r.expect("FOCUS list item|Archived chats, 1 chat, 1 with new messages", "above the chats: the archive")
     r.key("Down")
     r.expect(BOOK, "a group: what it is, what is new, who wrote what")
-    for words in ("Alice Example, 2 new messages. File: reading-list.txt, 2 kilobytes: The list for next month. ",
-                  "Sona Users, group, 3 new messages. ", "Quiz Bot, bot. Choose a level. ",
-                  "Sona News Chat, group, 60 new messages. Alice Example: Talk number 150. ",
+    for words in ("Alice Example, 2 unread. File: reading-list.txt, 2 kilobytes: The list for next month. ",
+                  "Sona Users, group, 3 unread. ", "Quiz Bot, bot. Choose a level. ",
+                  "Sona News Chat, group, 60 unread. Alice Example: Talk number 150. ",
                   "Bob Example, muted. Muted chat message. ", "Sona News, channel. Sona News: hello. "):
         r.key("Down")
         r.expect("FOCUS list item|" + words, "Down: " + words.split(",")[0])
@@ -48,7 +50,7 @@ def rows(r):
 def search(r):
     """Chats, people, messages, and what is public on Telegram."""
     r.key("ctrl+e")
-    r.expect("FOCUS text|Search", "Control+E: the Search box")
+    r.expect("FOCUS text|Search for anything", "Control+E: the Search box")
     r.type("book")
     r.expect("SAY 1 chat and 3 messages found.", "how much was found is said")
     r.requested("searchMessages", lambda q: q["query"] == "book", "messages are searched at Telegram")
@@ -120,13 +122,13 @@ def narrow(r):
     r.xdo("windowsize", "--sync", window, "600", "700")
     r.key("Escape")
     r.on("list item|Alice Example", "in a narrow window: Escape shows the chats")
-    r.tab_order(["button|Open chat", "button|Chat options", "page tab|Chats", "button|Open menu", "text|Search",
-                 "button|New message", "page tab|All chats", "list item|Alice Example"])
+    r.tab_order(["button|Chat options", "page tab|Chats", "button|Menu", "text|Search for anything",
+                 "button|New|New.", "page tab|All chats", "list item|Alice Example"])
     r.key("Return")
     r.expect("FOCUS list|Alice Example", "Enter shows the chat alone")
     for _ in range(14):
         r.key("Tab")
-        if r.last_focus().startswith(("text|Search|", "list item|Alice Example")):
+        if r.last_focus().startswith(("text|Search for anything", "list item|Alice Example")):
             driver.fail("Tab went to the side that is not there: " + r.last_focus())
     print("ok: Tab stays in the chat, the chats are not there")
     r.xdo("windowsize", "--sync", window, "1000", "700")

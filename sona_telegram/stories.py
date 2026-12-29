@@ -80,14 +80,14 @@ class Stories:
                                 lambda: self.open_stories(hidden=True))
             self.my_story_buttons(box)
             self.add_button(box, "My close friends...", self.my_close_friends,
-                            "The people who see what you post only for them.")
+                            "Audience for close friends stories.")
         self.open_page(title, fill)
 
     def my_story_buttons(self, box):
         """The ways to what you posted: here, and in My profile."""
         self.add_button(box, "Stories on my profile", lambda: self.open_kept_stories(self.model.me))
         self.add_button(box, "My old stories", lambda: self.open_kept_stories(self.model.me, archive=True),
-                        "All that you ever posted. Only you see them here.")
+                        "Your past stories. Only you can see this list.")
 
     def story_chat_words(self, chat_id):
         return wording.story_chat_words(chat_id, self.model.stories.get(chat_id) or {}, self.model,
@@ -287,7 +287,7 @@ class Stories:
         entry.get_accessible().set_name(name)
         entry.connect("activate", lambda *_: self.answer_story(lst, entry))
         row.pack_start(entry, True, True, 0)
-        row.pack_start(button("Send", lambda: self.answer_story(lst, entry), "Enter, in the box"), False, False, 0)
+        row.pack_start(button("Send", lambda: self.answer_story(lst, entry), "Enter in Answer"), False, False, 0)
         lst.answers_in(entry)
         return row
 
@@ -603,7 +603,7 @@ class Stories:
             if not path:
                 return
             if files.kind_of(path) != "photo":
-                self.announce("Only photos can be a story from here. For videos, use Telegram on your phone.")
+                self.announce("Photos only. Post videos from your phone.")
                 return
             fields = [("long", "caption", "Words with it", "")]
             if len(who) > 1:

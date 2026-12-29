@@ -79,7 +79,7 @@ def listed(r):
     r.key("Return")
     r.expect("FOCUS list item|", "a poll")
     r.key("ctrl+o")
-    r.expect("SAY This has nothing to open. Control+G goes to the message.", "nothing to open")
+    r.expect("SAY Nothing to open. Control+G for message.", "nothing to open")
     r.key("ctrl+s")
     r.expect("SAY This has no file to save.", "nor to save")
     r.key("ctrl+l")
@@ -154,13 +154,13 @@ def protected(r):
     r.expect("FOCUS list item|Photos", "its photos")
     r.press_to("Tab", "list item|Photo, from Bob Example", 8)
     r.key("ctrl+s")
-    r.expect("SAY This can't be saved: whoever sent it, or this chat, does not allow it.", "Control+S says why not")
+    r.expect("SAY Saving restricted by sender or chat.", "Control+S says why not")
     r.never("SAVED", 0.5)
     said = r.entries()
     if said != ["Open", "Go to the message", "Delete..."]:
         driver.fail("the menu of a protected photo: %s" % said)
     r.key("alt+r")
-    r.expect("SAY This chat does not let its messages be forwarded.", "nor forwarded")
+    r.expect("SAY Forwarding disabled in this chat.", "nor forwarded")
     r.key("Escape")
 
 
