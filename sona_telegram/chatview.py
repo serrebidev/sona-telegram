@@ -270,6 +270,8 @@ class ChatView:
                     return
                 if result.get("@type") == "forumTopic":
                     self.model.keep_topic(chat_id, result)
+                elif result.get("@type") == "directMessagesChatTopic":
+                    self.model.on_updateDirectMessagesChatTopic({"topic": result})
                 elif result.get("@type") == "chat":
                     self.model.chats.setdefault(chat_id, result)
                 self.on_trail = on_trail
@@ -340,6 +342,9 @@ class ChatView:
         if not kept:                # TDLib counts how often it was opened
             self.app.client.request({"@type": "openChat", "chat_id": chat_id})
         self.not_marked(chat_id)
+        if m.open_topic and (m.topic(chat_id) or {}).get("is_marked_as_unread"):
+            self.app.client.request({"@type": "setDirectMessagesChatTopicIsMarkedAsUnread", "chat_id": chat_id,
+                                     "topic_id": topic["direct_messages_chat_topic_id"], "is_marked_as_unread": False})
         self.writing_opened()
         self.update_bars()
         self.load_start(target)
@@ -362,6 +367,10 @@ class ChatView:
         if kind == "messageTopicForum" and "last_read_inbox_message_id" not in self.model.topic_record(
                 chat_id, topic["forum_topic_id"]):
             return {"@type": "getForumTopic", "chat_id": chat_id, "forum_topic_id": topic["forum_topic_id"]}
+        if kind == "messageTopicDirectMessages" and topic["direct_messages_chat_topic_id"] not in (
+                self.model.direct_topics.get(chat_id) or {}):
+            return {"@type": "getDirectMessagesChatTopic", "chat_id": chat_id,
+                    "topic_id": topic["direct_messages_chat_topic_id"]}
         return None
 
     def not_marked(self, chat_id):

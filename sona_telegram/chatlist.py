@@ -771,14 +771,14 @@ class ChatList:
         look({"@type": "searchMessages", "query": words, "offset": "", "limit": 50,
               "min_date": 0, "max_date": 0}, messages)
 
-    def public_words(self, chat_id):
+    def public_words(self, chat_id, lead="Found on Telegram: "):
         """A chat found on Telegram that you are not in."""
         m = self.model
         record = m.user_info(chat_id) if m.is_private(chat_id) else m.group_of(chat_id)
         names = (record.get("usernames") or {}).get("active_usernames") or []
         parts = [m.chat(chat_id), m.kind_words(chat_id)] + m.about(chat_id)
         parts += ["@" + names[0] if names else "", "" if m.is_private(chat_id) else m.status_words(chat_id)]
-        return "Found on Telegram: " + ", ".join(p for p in parts if p)
+        return lead + ", ".join(p for p in parts if p)
 
     def found_row(self, key, words):
         row = TextRow(key, words)
