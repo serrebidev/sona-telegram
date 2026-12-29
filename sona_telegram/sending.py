@@ -152,7 +152,7 @@ class Sending:
             if right is None:
                 return False
             why = self.form("Quiz", [("text", "why", "What people read after a wrong answer", "")], "_Send",
-                            about="You can leave this empty.",
+                            about="Optional.",
                             check=lambda v: wording.too_long("This text", v["why"], 200))
             if why is None:
                 return False

@@ -36,8 +36,7 @@ class CallPages:
         self.call_answer = put(button("Answer", self.key_answer_call, keys.shortcut("answer_call")))
         self.call_mute = put(button("Mute", self.key_mute_call, keys.shortcut("mute_call")))
         self.call_end = put(button("Hang up", self.key_end_call, keys.shortcut("end_call")))
-        self.call_go = put(button("Go to the call", lambda: self.app.going_on().show(),
-                                  about="Its window has everything for it."))
+        self.call_go = put(button("Go to the call", lambda: self.app.going_on().show()))
         bar.pack_start(strip(self.call_buttons), False, False, 0)
         bar.set_border_width(6)
         return bar

@@ -52,8 +52,7 @@ class VoiceWindow(Stops, Dialogs, Gtk.Window):
         self.name, self.how = label(""), label("")
         self.mute_button = button("Unmute", voice.mute, keys.shortcut("mute_call"))
         self.end_button = button("Leave", voice.hang_up, keys.shortcut("end_call"))
-        self.say_button = button("Say how it is", self.say, "F2 or Alt+T", "How many people are there, who speaks, and "
-                                 "whether you can be heard.")
+        self.say_button = button("Say how it is", self.say, "F2 or Alt+T", "Participants, speakers, microphone.")
         there = max(voice.told(chat).get("participant_count") or 0, len(chat.people))
         self.people = PageList(
             self, "People", [], open_row=lambda _key: self.people.options(), entries=self.person_menu, buttons=(
@@ -71,12 +70,11 @@ class VoiceWindow(Stops, Dialogs, Gtk.Window):
         self.messages.answers_in(self.entry)
         self.writing = Gtk.Box(spacing=8)
         self.writing.pack_start(self.entry, True, True, 0)
-        self.writing.pack_start(button("Send", self.send, "Enter, in the box"), False, False, 0)
-        self.sound_button = button("Microphone and speaker...", self.sound,
-                                   about="Which ones are used, also while you are here.")
-        self.more_button = button(wording.big(voice.what(chat)) + " options", self.more, "F10", "Inviting people, its "
-                                  "title, its link, and what you want to hear of.")
-        self.chats_button = button("Go to the chats", voice.app.show_window, "Escape", "The voice chat goes on.")
+        self.writing.pack_start(button("Send", self.send, "Enter in Message"), False, False, 0)
+        self.sound_button = button("Microphone and speaker...", self.sound)
+        self.more_button = button(wording.big(voice.what(chat)) + " options", self.more, "F10",
+                                  "Invites, title, link, notifications.")
+        self.chats_button = button("Go to the chats", voice.app.show_window, "Escape", "Voice chat continues.")
         for w in (self.name, self.how, button_row(self.mute_button, self.end_button, self.say_button)):
             box.pack_start(w, False, False, 0)
         box.pack_start(self.people, True, True, 0)
@@ -247,7 +245,7 @@ class VoiceWindow(Stops, Dialogs, Gtk.Window):
     def locked(self):
         """Then the lists and the options are not there. Says so."""
         if self.voice.app.closed_to_others():
-            self.announce("Sona Telegram is locked. Unlock the window with the chats first.")
+            self.announce("Unlock Chats first.")
             return True
         return False
 

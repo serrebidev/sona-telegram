@@ -137,7 +137,7 @@ class Links:
         elif kind == "Proxy":
             self.add_proxy(link.get("proxy") or {})
         else:
-            self.announce("This link needs one of Telegram's own programs.")
+            self.announce("Open in an official Telegram app.")
 
     def open_message_link(self, info):
         if not info.get("chat_id"):

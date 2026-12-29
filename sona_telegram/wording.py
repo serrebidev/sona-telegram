@@ -16,6 +16,8 @@ import unicodedata
 
 from . import entities
 
+PREVIEW = 40
+LAST_MESSAGE_PREVIEW = 300
 SHORT = 80          # how much of a message a preview or a quote keeps
 
 
@@ -766,7 +768,7 @@ def preview_words(message, names, private):
         return ""
     who = sender_words(message, names)
     content = message.get("content") or {}
-    said = shorten(said_words(message, names, who))
+    said = shorten(said_words(message, names, who), LAST_MESSAGE_PREVIEW)
     if media_words(content, names) is None:
         return "%s %s" % (who, said)
     sender = message.get("sender_id") or {}
@@ -780,13 +782,13 @@ def preview_words(message, names, private):
 
 def chat_words(title, unread=0, mentions=0, pinned=False, muted=False, preview="", kind="", about=(),
                reactions=0, now_doing="", draft="", when=""):
-    """A chat's row, its name first: "Book Club, group, pinned, 2 new
-    messages, muted. Bob: hi there. 3:05 PM"."""
+    """A chat's row, its name first: "Book Club, group, pinned, 2 unread,
+    muted. Bob: hi there. 3:05 PM"."""
     parts = [title or "No name", kind] + list(about) + [
-        "pinned" if pinned else "", plural(unread, "new message") if unread else "",
+        "pinned" if pinned else "", number(unread) + " unread" if unread else "",
         plural(mentions, "mention") if mentions else "",
         "new reaction" if reactions else "", "muted" if muted else ""]
-    said = now_doing or ("Draft: " + shorten(draft) if draft else preview)
+    said = now_doing or ("Draft: " + shorten(draft, PREVIEW) if draft else preview)
     return sentences([", ".join(p for p in parts if p), said, when if said else ""])
 
 
@@ -868,7 +870,7 @@ ERRORS = (
     ("MESSAGE_DELETE_FORBIDDEN", "You can't delete that message."),
     ("MESSAGE_POLL_CLOSED", "This poll is over."),
     ("REACTION_INVALID", "This reaction is not allowed here."),
-    ("CHAT_FORWARDS_RESTRICTED", "This chat does not let its messages be forwarded."),
+    ("CHAT_FORWARDS_RESTRICTED", "Forwarding disabled in this chat."),
     ("VOICE_MESSAGES_FORBIDDEN", "They do not want voice messages."),
     ("CHAT_SEND_", "You can't send that in this chat."),
     ("CHAT_WRITE_FORBIDDEN", "You can't write in this chat."),

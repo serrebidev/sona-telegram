@@ -230,6 +230,18 @@ class Rules(unittest.TestCase):
         self.assertEqual(model.editable(dict(mine, content={"@type": "messagePoll"})), ("", None))
 
     # ----- the row of a chat -----
+    def test_premium_only_in_chat_list(self):
+        m = self.m
+        m.users[ALICE]["is_premium"] = m.users[ME]["is_premium"] = True
+        m.chats[ALICE]["unread_count"] = 2
+        self.assertEqual(m.chat_words(ALICE, in_chat_list=True), "Alice, Premium, 2 unread")
+        self.assertEqual(m.chat_words(ALICE), "Alice, 2 unread")
+        self.assertEqual(m.chat(ALICE), "Alice")
+        for chat in (BOB, GROUP, ME):
+            self.assertNotIn("Premium", m.chat_words(chat, in_chat_list=True))
+        m.apply({"@type": "updateUser", "user": {"id": ALICE, "is_premium": False}})
+        self.assertEqual(m.chat_words(ALICE, in_chat_list=True), "Alice, 2 unread")
+
     def test_how_your_last_message_stands(self):
         def words(**more):
             self.m.apply({"@type": "updateChatLastMessage", "chat_id": ALICE, "last_message": self.message(

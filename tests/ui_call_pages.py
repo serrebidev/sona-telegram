@@ -69,7 +69,7 @@ def places(r):
     r.tab_to("button|Open the chat")
     r.press("Call")
     calls_out(r, ALICE, 2)
-    r.on("button|Call|Shortcut: Alt+Shift+C.", "a button there")
+    r.on("button|Call|Alt+Shift+C.", "a button there")
     r.choose("Contacts", key="F10")
     r.expect("FOCUS list item|", "your contacts")
     r.at("Carol Sample")

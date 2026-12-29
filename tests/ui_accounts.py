@@ -46,7 +46,7 @@ def adding(r):
     """The login page for one more account, and back again."""
     r.requested("setOption", online(True), "you are online with the only one")
     r.key("ctrl+shift+2")
-    r.expect("SAY You have one account here. The main menu, F10, can add another one.", "only one account: said")
+    r.expect("SAY One account. Add another from F10.", "only one account: said")
     r.choose("Add an account...", key="F10")
     r.expect("FOCUS text|Phone number", "a login page")
     r.requested("setTdlibParameters", lambda q: q["database_directory"] == os.path.join(folder(r, 2), "database"),

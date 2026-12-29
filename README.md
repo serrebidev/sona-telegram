@@ -138,8 +138,8 @@ It is laid out like Unigram, the Telegram program for Windows, and has
 its keys, and those of UnigramPlus, the add-on many blind people use
 with it. Who knows them is at home here.
 
-On the left, from the top: the main menu button, the Search box, New
-message, the chat folders, your chats, and Chats and Settings at the
+On the left, from the top: the main menu button, the Search box, New,
+the chat folders, your chats, and Chats and Settings at the
 bottom. On the right: the open chat, with its name (Enter there opens
 its info), its buttons, the pinned message, the messages, and below them
 the message box, Attach file, Emoji, Send or Record, and More to send
@@ -151,8 +151,8 @@ of tabs is one stop each; the arrow keys go through it.
 
 The menu key, or Shift+F10, opens a menu on a chat, a message, a folder
 or a member, with everything you can do with it. Everything that has a
-key also has a button or a place in a menu, and says its key there.
-F1 lists all keys.
+key also has a button or a place in a menu, and most say their key
+there. F1 lists all keys.
 
 
 Keys everywhere

@@ -177,7 +177,7 @@ def recognize_file(path, language=None, timeout=TIMEOUT):
     if not lang:
         return "", "Text recognition is not available: tesseract has no language data installed."
     pgm, dpi = to_pgm_from_path(path)
-    env = {"OMP_THREAD_LIMIT": "1", **os.environ}
+    env = {**os.environ, "OMP_THREAD_LIMIT": "1"}
     if pgm is not None:
         cmd = build_command(program, "stdin", language=lang, dpi=dpi)
         input_bytes = pgm

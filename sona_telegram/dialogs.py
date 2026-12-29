@@ -227,7 +227,7 @@ class Dialogs:
         box.pack_start(scrolled(lst), True, True, 0)
         count = label("")
         if many:
-            describe(lst, about="Space chooses, or not.")
+            describe(lst, about="Space toggles selection.")
             box.pack_start(count, False, False, 0)
         entry = Gtk.Entry()
         if comment:

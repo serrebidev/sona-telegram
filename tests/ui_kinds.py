@@ -113,7 +113,7 @@ def tasks(r):
     if "Tasks..." in r.entries():
         driver.fail("tasks are offered without Telegram Premium")
     r.key("space")
-    r.expect("SAY Only people with Telegram Premium can mark tasks as done.", "without Premium Space says so")
+    r.expect("SAY Marking tasks requires Premium.", "without Premium Space says so")
     r.premium()
     r.choose("Tasks...")
     r.expect("FOCUS list item|Bread", "with it: the tasks of a checklist")

@@ -116,7 +116,7 @@ def gone_messages(r):
                                                         "message_id": M(120)})
     r.expect("About that one", "a reply to a message that is gone", kind="SAY")
     r.key("alt+2", "Left")
-    r.expect("SAY The message it replies to is not there any more.", "Left says so")
+    r.expect("SAY Original message unavailable.", "Left says so")
     r.twice("Left")
     r.expect("SAY That message is not in the chat any more.", "Left twice too")
     r.wait_for(lambda: number(r) in (20, 22), "at the message beside where it was")

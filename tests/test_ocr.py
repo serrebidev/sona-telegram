@@ -72,5 +72,20 @@ class TestOcr(unittest.TestCase):
         self.assertEqual(kwargs["timeout"], ocr.TIMEOUT)
 
 
+class ReadImage(unittest.TestCase):
+    def test_recognized_text_opens_the_message_dialog(self):
+        from sona_telegram import actions
+        window = mock.Mock(spec=["app", "announce", "with_file", "text_dialog"])
+        window.app.closed_to_others.return_value = False
+        window.with_file.side_effect = lambda _message, callback: callback("photo.png", "photo")
+        with mock.patch.object(ocr, "find_program", return_value="tesseract"), \
+                mock.patch.object(ocr, "recognize_file", return_value=("Text here", "")), \
+                mock.patch("threading.Thread") as thread, \
+                mock.patch.object(actions.GLib, "idle_add", lambda finish: finish()):
+            thread.return_value.start.side_effect = lambda: thread.call_args.kwargs["target"]()
+            actions.Actions.ocr_message(window, {"content": {"@type": "messagePhoto"}})
+        window.text_dialog.assert_called_once_with("Text in image", "Text here")
+
+
 if __name__ == "__main__":
     unittest.main()
