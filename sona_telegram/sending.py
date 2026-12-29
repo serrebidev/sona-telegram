@@ -22,7 +22,7 @@ class Sending:
         # Two people have no polls: only you alone, or you and a bot.
         polls = not m.is_private(chat_id) or not secret and (m.is_bot(chat_id) or m.user_of(chat_id) == m.me)
         return [("Photo or video...", self.send_photo), ("Music...", self.send_music),
-                ("Video note...", self.choose_video_note), None,
+                ("Video message...", self.send_video_message), None,
                 polls and ("Poll...", self.make_poll),
                 premium and not secret and ("Checklist...", self.make_checklist),
                 ("Contact...", self.send_contact), ("Place...", self.send_place),
@@ -370,30 +370,17 @@ class Sending:
                       "chat_id": chat_id, "query": words.strip(), "offset": ""}, found)
         self.ask({"@type": "searchPublicChat", "username": bot}, chat)
 
-    def choose_video_note(self):
-        paths = self.choose_files("Choose a square video", ("Videos", ["video/*"]), many=False)
-        if not paths:
+    def send_video_message(self):
+        """A video of this computer as a round video message."""
+        path = next(iter(self.choose_files("Send a video message", ("Videos", ["video/mp4"]), many=False)), "")
+        if not path or not self.may_write():
             return
-        path = next(iter(paths))
-        media = files.about_media(path)
-        if not (0 < media["duration"] <= 60 and media["width"] and media["width"] == media["height"]):
-            self.announce("Choose a square video up to 60 seconds long.")
+        about = files.about_media(path)
+        wrong = files.wrong_video(path, about, False)
+        if wrong:
+            self.announce(wrong)
             return
-        if self.question("Send this video note?", path):
-            self.send_video_note(path, media["duration"], media["width"])
-
-    def send_video_note(self, path, duration=0, length=0, done="Video message sent."):
-        """Send a round video message file using TDLib's inputMessageVideoNote."""
-        if not self.may_write():
-            return
-        self.send_content({
-            "@type": "inputMessageVideoNote",
-            "video_note": {
-                "@type": "inputVideoNote",
-                "video_note": {"@type": "inputFileLocal", "path": path},
-                "thumbnail": None,
-                "duration": int(duration),
-                "length": int(length),
-            },
-            "self_destruct_type": None,
-        }, done=done)
+        self.announce("Sending 1 video message.")
+        self.send_content({"@type": "inputMessageVideoNote", "video_note": {
+            "@type": "inputVideoNote", "video_note": {"@type": "inputFileLocal", "path": path}, "thumbnail": None,
+            "duration": about["duration"], "length": about["width"]}, "self_destruct_type": None}, done="")

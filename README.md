@@ -213,10 +213,13 @@ can see that.
 - The menu key: react, open the video in another program, its links,
   copy or translate the words, send it to somebody, and more.
 - Next, under the stories: the next chat with new ones.
-- New story posts a photo, with a few words, for everybody, your
-  contacts, your close friends, or people you choose. Of your own you
+- New story posts a photo or a video, with a few words, for everybody,
+  your contacts, your close friends, or people you choose. Telegram takes
+  only videos of 720 by 1280, MP4 with H.265, up to 60 seconds; you hear
+  what is not right about another. Repost, in the menu of a story, posts
+  somebody else's as yours, and says whose it was. Of your own you
   can see who has seen them, change the words and who sees them, keep
-  them on your profile, and delete them.
+  them on your profile, put a kept one into a new album, and delete them.
 - Stories you don't want to see can be hidden, in the menu of the chat.
   Settings, Notifications and sounds, New stories of people: be told of
   each new one, or not. It is off, as in Telegram's own programs.
@@ -387,7 +390,8 @@ Writing
 - Bots that find things for you: @gif cat, @pic sunset, @wiki Texas,
   @youtube piano. What they find comes as suggestions; Tab sends one.
 - Control+O: send files. Alt+Shift+A: everything you can send: photos,
-  files, music, a poll, a checklist, a place, a contact. Files and
+  files, music, a round video message (a square MP4 with H.264, at most
+  640 by 640 and 60 seconds), a poll, a checklist, a place, a contact. Files and
   pictures can also be pasted.
 - Control+R records a voice message, and sends it when you press it
   again. Control+P pauses it, Control+D throws it away.
@@ -459,8 +463,7 @@ What it does not have
 
 - Not yet: pictures in voice chats and live streams, and showing your
   screen in calls.
-- Of stories: a video can't be posted from here, and live streams need
-  one of Telegram's own programs.
+- Of stories: live streams need one of Telegram's own programs.
 - Not planned: paying for things (Premium, Stars, gifts), and small
   programs inside Telegram ("mini apps"). They need one of Telegram's
   own programs.

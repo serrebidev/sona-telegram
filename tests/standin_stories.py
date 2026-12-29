@@ -139,13 +139,20 @@ class Stories:
 
     def do_postStory(self, q):
         chat_id = q["chat_id"]
-        f, _name = self.file_of(q["content"]["photo"])
+        video, again = q["content"].get("video"), q.get("from_story_full_id")
+        f, _name = self.file_of(video or q["content"]["photo"])
         there = self.stories.setdefault(chat_id, [])
         number = 1 + max([s["id"] for s in there], default=0)
-        self.check_story_photo(f["local"]["path"])
-        s = world.story(number, chat_id, {"@type": "storyContentPhoto", "photo": {
-            "@type": "photo", "sizes": [{"@type": "photoSize", "type": "y", "width": 1080, "height": 1920,
-                                         "photo": f}]}}, 0, q.get("caption"),
+        if again:
+            self.story({"story_poster_chat_id": again["poster_chat_id"], "story_id": again["story_id"]})
+        elif not video:
+            self.check_story_photo(f["local"]["path"])
+        s = world.story(number, chat_id, {"@type": "storyContentVideo", "video": {
+            "@type": "storyVideo", "duration": q["content"]["duration"], "width": 720, "height": 1280,
+            "is_animation": q["content"]["is_animation"], "video": f}} if video else {
+                "@type": "storyContentPhoto", "photo": {"@type": "photo", "sizes": [
+                    {"@type": "photoSize", "type": "y", "width": 1080, "height": 1920, "photo": f}]}},
+                        0, q.get("caption"),
                         privacy_settings=q["privacy_settings"], is_posted_to_chat_page=q["is_posted_to_chat_page"],
                         can_be_forwarded=not q["protect_content"], **world.OWN_STORY)
         # On its way it has a number of its own, and is among the others.
@@ -167,6 +174,13 @@ class Stories:
         active.remove(temporary["id"])
         self.tell_stories(chat_id)
         return temporary
+
+    def do_createStoryAlbum(self, q):
+        if not 1 <= len(q["name"]) <= 12:
+            raise self.error(400, "ALBUM_NAME_INVALID")
+        for number in q["story_ids"]:
+            self.story({"story_poster_chat_id": q["story_poster_chat_id"], "story_id": number})
+        return {"@type": "storyAlbum", "id": 1, "name": q["name"]}
 
     def check_story_photo(self, path):
         """Telegram takes only a photo of just this size."""

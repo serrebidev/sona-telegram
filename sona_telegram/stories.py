@@ -21,6 +21,7 @@ from .pages import PageList  # noqa: E402
 from .widgets import button  # noqa: E402
 
 PAGE = 50               # so many of the stories that are kept, at a time
+ALBUM_NAME = 12         # letters, at most
 SLOW = 900              # milliseconds, then you hear that it is loading
 HOUR, DAY = 3600, 86400
 HOW_LONG = [(str(6 * HOUR), "6 hours"), (str(12 * HOUR), "12 hours"), (str(DAY), "A day"), (str(2 * DAY), "Two days")]
@@ -49,6 +50,20 @@ def as_message(story):
 def has_sound(story):
     content = story.get("content") or {}
     return content.get("@type") == "storyContentVideo" and not (content.get("video") or {}).get("is_animation")
+
+
+def again(content):
+    """The InputStoryContent that repeats a StoryContent, with the file
+    that Telegram has."""
+    if content.get("@type") == "storyContentVideo":
+        video = content["video"]
+        return {"@type": "inputStoryContentVideo", "video": {"@type": "inputFileId", "id": video["video"]["id"]},
+                "added_sticker_file_ids": [], "duration": video.get("duration", 0.0),
+                "cover_frame_timestamp": video.get("cover_frame_timestamp", 0.0),
+                "is_animation": video.get("is_animation", False)}
+    largest = max(content["photo"]["sizes"], key=lambda size: size["width"] * size["height"])
+    return {"@type": "inputStoryContentPhoto", "photo": {"@type": "inputFileId", "id": largest["photo"]["id"]},
+            "added_sticker_file_ids": []}
 
 
 class Stories:
@@ -408,7 +423,7 @@ class Stories:
             ("Read it in a window", lambda: self.text_dialog("Story", self.story_row_words(s))), None,
             s.get("can_be_forwarded") and ("Send it to somebody...", lambda: self.forward_story(s)),
             not mine and (video or photo) and s.get("can_be_forwarded") and (
-                "Repost...", lambda: self.confirm_repost(s)),
+                "Repost...", lambda: self.repost_story(s)),
             mine and kept and ("New album with this story...", lambda: self.album_with_story(s)),
             public and s.get("can_be_forwarded") and ("Copy its link", lambda: self.copy_story_link(s, public)),
             # As in Telegram's own programs: others' only for Premium members.
@@ -594,7 +609,6 @@ class Stories:
     def new_story(self):
         """A photo or video as a story: which, its words, who sees it."""
         me = self.model.me
-        premium = self.model.options.get("is_premium")
 
         def chats(result, why):
             """why: you can post none yourself now, only for a channel."""
@@ -602,165 +616,100 @@ class Stories:
             if not who:
                 self.announce(why)
                 return
-            path = next(iter(self.choose_files("A photo or video for your story", ("Photos and videos", ["image/*", "video/*"]), many=False)), "")
+            path = next(iter(self.choose_files("A photo or video for your story", (
+                "Photos and videos", ["image/*", "video/*"]), many=False)), "")
             if not path:
                 return
-            if files.kind_of(path) not in ("photo", "video"):
-                self.announce("Choose a photo or video.")
+            kind = files.kind_of(path)
+            if kind not in ("photo", "video"):
+                self.announce("Only a photo or a video can be a story.")
                 return
-            fields = [("long", "caption", "Words with it", "")]
-            if len(who) > 1:
-                fields.append(("choice", "as", "Post it as", str(who[0]), [
-                    (str(i), self.model.my_name() if i == me else self.model.chat(i)) for i in who]))
-            if me in who:
-                fields.append(("choice", "who", "Who can see it", "Everyone", WHO))
-            if premium:
-                fields.append(("choice", "long", "How long it is there", str(DAY), HOW_LONG))
-            fields += [("check", "keep", "Keep it on the profile after that", False),
-                       ("check", "pass_on", "Others may save it and pass it on", True)]
-            limit = int(self.model.options.get("story_caption_length_max") or 200)
-            got = self.form("New story", fields, "_Post", check=lambda v: "" if len(v["caption"].strip()) <= limit
-                            else "At most %d letters. These are %d." % (limit, len(v["caption"].strip())))
-            if got is None:
+            about = files.about_media(path) if kind == "video" else None
+            wrong = files.wrong_video(path, about, True) if about else ""
+            if wrong:
+                self.announce(wrong)
                 return
-            chat_id = int(got.get("as") or who[0])
-            if chat_id == me:
-                self.story_privacy(got["who"], None, lambda privacy: self.post_story(chat_id, path, got, privacy))
-            else:
-                self.post_story(chat_id, path, got, {"@type": "storyPrivacySettingsEveryone", "except_user_ids": []})
+            self.story_form("New story", "_Post", who, lambda chat_id, got, privacy: self.post_story(
+                chat_id, lambda: self.story_file(path, about), got, privacy))
         self.ask({"@type": "canPostStory", "chat_id": me}, lambda may: self.app.client.request(
             {"@type": "getChatsToPostStories"}, lambda result: chats(result, wording.cant_post_words(may))))
 
-    def post_story(self, chat_id, path, got, privacy):
-        """Whether it can be posted is asked again: a channel has limits
-        of its own."""
-        if files.kind_of(path) == "video":
-            duration = files.about_media(path)["duration"]
-            if not 0 < duration <= 60:
-                self.announce("Choose a video up to 60 seconds long.")
-                return
-            self.post_video_story(path, got["caption"], privacy, duration, int(got.get("long") or DAY),
-                                  got["keep"], not got["pass_on"], chat_id=chat_id)
+    def story_form(self, title, ok, who, then):
+        """The words with a story, and who sees it. who: the chats that it
+        can be posted as. then(chat, what was chosen, StoryPrivacySettings)."""
+        me = self.model.me
+        fields = [("long", "caption", "Words with it", "")]
+        if len(who) > 1:
+            fields.append(("choice", "as", "Post it as", str(who[0]), [
+                (str(i), self.model.my_name() if i == me else self.model.chat(i)) for i in who]))
+        if me in who:
+            fields.append(("choice", "who", "Who can see it", "Everyone", WHO))
+        if self.model.options.get("is_premium"):
+            fields.append(("choice", "long", "How long it is there", str(DAY), HOW_LONG))
+        fields += [("check", "keep", "Keep it on the profile after that", False),
+                   ("check", "pass_on", "Others may save it and pass it on", True)]
+        limit = int(self.model.options.get("story_caption_length_max") or 200)
+        got = self.form(title, fields, ok, check=lambda v: "" if len(v["caption"].strip()) <= limit
+                        else "At most %d letters. These are %d." % (limit, len(v["caption"].strip())))
+        if got is None:
             return
-
-        def may(result):
-            why = wording.cant_post_words(result)
-            if why:
-                self.announce(why)
-                return
-            try:
-                picture = files.story_photo(path, config.private_dir(config.cache_dir()))
-            except GLib.Error as e:
-                self.announce("This photo can't be used: %s." % e.message)
-                return
-            self.ask({"@type": "postStory", "chat_id": chat_id, "content": {
-                "@type": "inputStoryContentPhoto", "photo": {"@type": "inputFileLocal", "path": picture},
-                "added_sticker_file_ids": []}, "areas": None, "caption": self.parsed(got["caption"].strip()),
-                "music": None, "privacy_settings": privacy, "album_ids": [],
-                "active_period": int(got.get("long") or DAY),
-                "from_story_full_id": None, "is_posted_to_chat_page": got["keep"],
-                "protect_content": not got["pass_on"]}, done="Posting your story.")
-        self.ask({"@type": "canPostStory", "chat_id": chat_id}, may)
-
-    def post_video_story(self, path, caption="", privacy=None, duration=0.0, active_period=DAY,
-                         keep=False, protect=False, chat_id=None):
-        """Post a video story using TDLib's inputStoryContentVideo."""
-        chat_id = chat_id or self.model.me
-        if privacy is None:
-            privacy = {"@type": "storyPrivacySettingsEveryone", "except_user_ids": []}
-
-        def may(result):
-            why = wording.cant_post_words(result)
-            if why:
-                self.announce(why)
-                return
-            self.ask({
-                "@type": "postStory",
-                "chat_id": chat_id,
-                "content": {
-                    "@type": "inputStoryContentVideo",
-                    "video": {"@type": "inputFileLocal", "path": path},
-                    "added_sticker_file_ids": [],
-                    "duration": float(duration),
-                    "cover_frame_timestamp": 0.0,
-                    "is_animation": False,
-                },
-                "areas": None,
-                "caption": self.parsed((caption or "").strip()),
-                "music": None,
-                "privacy_settings": privacy,
-                "album_ids": [],
-                "active_period": int(active_period),
-                "from_story_full_id": None,
-                "is_posted_to_chat_page": bool(keep),
-                "protect_content": bool(protect),
-            }, done="Posting your video story.")
-
-        self.ask({"@type": "canPostStory", "chat_id": chat_id}, may)
-
-    def confirm_repost(self, story):
-        got = self.form("Repost story", [("choice", "who", "Who can see it", "Contacts", WHO)], "_Repost")
-        if got:
-            self.story_privacy(got["who"], None, lambda privacy: self.repost_story(story, privacy=privacy))
-
-    def repost_story(self, story, caption="", privacy=None, active_period=DAY, keep=False, protect=False):
-        """Repost somebody else's story to your own profile."""
-        if not story or not story.get("poster_chat_id") or not story.get("id"):
-            return
-        if not story.get("can_be_forwarded") or not privacy:
-            return
-        media = story.get("content") or {}
-        if media.get("@type") == "storyContentPhoto":
-            sizes = (media.get("photo") or {}).get("sizes") or []
-            best = max(sizes, key=lambda x: x.get("width", 0) * x.get("height", 0), default={})
-            file_id = (best.get("photo") or {}).get("id")
-            content = {"@type": "inputStoryContentPhoto", "photo": {"@type": "inputFileId", "id": file_id}}
+        chat_id = int(got.get("as") or who[0])
+        if chat_id == me:
+            self.story_privacy(got["who"], None, lambda privacy: then(chat_id, got, privacy))
         else:
-            video = media.get("video") or {}
-            file_id = (video.get("video") or {}).get("id")
-            content = {"@type": "inputStoryContentVideo", "video": {"@type": "inputFileId", "id": file_id},
-                       "duration": video.get("duration", 0), "cover_frame_timestamp": 0.0,
-                       "is_animation": video.get("is_animation", False)}
-        if not file_id:
-            self.announce("The story media is unavailable.")
-            return
-        content["added_sticker_file_ids"] = []
-        self.ask({
-            "@type": "postStory",
-            "chat_id": self.model.me,
-            "content": content,
-            "areas": None,
-            "caption": self.parsed((caption or "").strip()),
-            "music": None,
-            "privacy_settings": privacy,
-            "album_ids": [],
-            "active_period": int(active_period),
-            "from_story_full_id": {
-                "@type": "storyFullId",
-                "poster_chat_id": story["poster_chat_id"],
-                "story_id": story["id"],
-            },
-            "is_posted_to_chat_page": bool(keep),
-            "protect_content": bool(protect),
-        }, done="Reposting story.")
+            then(chat_id, got, {"@type": "storyPrivacySettingsEveryone", "except_user_ids": []})
 
-    def album_with_story(self, story):
-        name = self.ask_text("New story album", "Album name, up to 12 characters")
-        if name is not None:
-            self.create_story_album(name, [story["id"]])
+    def story_file(self, path, about):
+        """The InputStoryContent for a file; about: of a video. None, when
+        it can't be used, which is said."""
+        if about:
+            return {"@type": "inputStoryContentVideo", "video": {"@type": "inputFileLocal", "path": path},
+                    "added_sticker_file_ids": [], "duration": about["exact"], "cover_frame_timestamp": 0.0,
+                    "is_animation": about["silent"]}
+        try:
+            picture = files.story_photo(path, config.private_dir(config.cache_dir()))
+        except GLib.Error as e:
+            self.announce("This photo can't be used: %s." % e.message)
+            return None
+        return {"@type": "inputStoryContentPhoto", "photo": {"@type": "inputFileLocal", "path": picture},
+                "added_sticker_file_ids": []}
 
-    def create_story_album(self, name, story_ids=None, done=None):
-        """Create a story album on your profile."""
-        clean = (name or "").strip()
-        if not 1 <= len(clean) <= 12:
-            self.announce("Type an album name of 1 to 12 characters.")
-            return
-        self.ask({
-            "@type": "createStoryAlbum",
-            "story_poster_chat_id": self.model.me,
-            "name": clean,
-            "story_ids": list(story_ids or []),
-        }, lambda res: (self.announce("Story album created."), done and done(res)))
+    def post_story(self, chat_id, make, got, privacy, origin=None):
+        """make(): the InputStoryContent, or None. origin: the story that
+        this one repeats. Whether it can be posted is asked again: a
+        channel has limits of its own."""
+        def may(result):
+            why = wording.cant_post_words(result)
+            if why:
+                self.announce(why)
+                return
+            content = make()
+            if content is None:
+                return
+            self.ask({"@type": "postStory", "chat_id": chat_id, "content": content, "areas": None,
+                      "caption": self.parsed(got["caption"].strip()),
+                      "music": None, "privacy_settings": privacy, "album_ids": [],
+                      "active_period": int(got.get("long") or DAY),
+                      "from_story_full_id": origin and {"@type": "storyFullId", "poster_chat_id": origin[0],
+                                                        "story_id": origin[1]},
+                      "is_posted_to_chat_page": got["keep"],
+                      "protect_content": not got["pass_on"]}, done="Posting your story.")
+        self.ask({"@type": "canPostStory", "chat_id": chat_id}, may)
+
+    def repost_story(self, s):
+        """Somebody else's story, as one of yours that says whose it was."""
+        content = again(s.get("content") or {})
+        self.story_form("Repost the story", "_Post", [self.model.me], lambda chat_id, got, privacy: self.post_story(
+            chat_id, lambda: content, got, privacy, (s["poster_chat_id"], s["id"])))
+
+    def album_with_story(self, s):
+        """A new album on your profile, with this story in it."""
+        got = self.form("New album", [("text", "name", "Name of the album", "")], "_Create",
+                        check=lambda v: "" if 1 <= len(v["name"].strip()) <= ALBUM_NAME
+                        else "The name has to have 1 to %d letters." % ALBUM_NAME)
+        if got is not None:
+            self.ask({"@type": "createStoryAlbum", "story_poster_chat_id": s["poster_chat_id"],
+                      "name": got["name"].strip(), "story_ids": [s["id"]]}, done="Album created.")
 
     # ----- what comes from Telegram -----
     def stories_clear(self):

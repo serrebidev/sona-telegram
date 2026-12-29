@@ -286,13 +286,7 @@ the window: these open in the browser or need Telegram's own app.
   making stickers, themes and other looks, QR code login, pictures in
   voice chats, group calls without a group, gifts and paid things, mini
   apps, topics of a bot's chat, business tools.
-
-### Story and video controls
-
-- New story accepts photos and videos up to 60 seconds. Reposting a
-  forwardable story asks who may see it. A story kept on your profile
-  can start a new album.
-- More to send accepts an existing square video as a round video note.
-  Camera recording and video editing remain separate work.
-- Test uploads, reposts and privacy settings with a live account before
-  promising support for every client and media format.
+- Videos as stories, reposting, new albums of stories, and videos sent as
+  video messages: tested with the stand-in, not yet with Telegram's real
+  server. A video is never converted, only refused with the reason, when it
+  is not what TDLib's documentation asks for.

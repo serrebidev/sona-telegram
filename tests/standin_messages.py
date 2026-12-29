@@ -478,6 +478,11 @@ class Messages:
             return {"@type": "messageVoiceNote", "is_listened": True, "caption": caption, "voice_note": {
                 "@type": "voiceNote", "duration": c["voice_note"].get("duration", 0), "mime_type": "audio/ogg",
                 "voice": f}}
+        if kind == "inputMessageVideoNote":
+            f, _ = self.file_of(c["video_note"]["video_note"])
+            return {"@type": "messageVideoNote", "is_viewed": True, "is_secret": False, "video_note": {
+                "@type": "videoNote", "duration": c["video_note"]["duration"], "length": c["video_note"]["length"],
+                "video": f}}
         if kind == "inputMessageSticker":
             return {"@type": "messageSticker", "sticker": world.sticker(545, c.get("emoji") or "\U0001F602")}
         if kind == "inputMessageLocation":

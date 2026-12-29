@@ -128,6 +128,10 @@ def media(r):
         r.key("Return")
         r.expect("SAY Sending %s." % words, "on its way")
         sent(r, kind)
+    r.key("alt+shift+a")
+    r.choose("Video message...", key="")
+    r.choose_file(os.path.join(folder, "clip.mp4"))
+    r.expect("SAY This video can't be read.", "a video message of nothing: said")
 
 
 def going_away(r):
