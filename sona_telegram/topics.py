@@ -33,7 +33,7 @@ class Topics:
         unread = t.get("unread_count", 0)
         head = ", ".join(x for x in (
             info.get("name", ""), "pinned" if t.get("is_pinned") else "", "closed" if info.get("is_closed") else "",
-            wording.plural(unread, "new message") if unread else "",
+            wording.number(unread) + " unread" if unread else "",
             wording.plural(t.get("unread_mention_count", 0), "mention") if t.get("unread_mention_count") else "",
             "muted" if (t.get("notification_settings") or {}).get("mute_for", 0) else "") if x)
         return wording.sentences([head, wording.preview_words(last, self.model, False),

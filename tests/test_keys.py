@@ -109,6 +109,24 @@ class Keys(unittest.TestCase):
         for place in ("search", "buttons", "info", "login"):
             self.assertIsNone(action(place, "Tab"), place)
 
+    def test_profile_lists_have_the_info_keys(self):
+        # In the Categories and Results lists of Chat info, Control+L
+        # copies the chat's link and Control+M opens its shared media:
+        # the info keys, not the window's lock.
+        self.assertEqual(action("profile_list", "l", ctrl=True), "info_copy_link")
+        self.assertEqual(action("profile_list", "m", ctrl=True), "shared_media")
+        self.assertEqual(action("profile_list", "i", ctrl=True), "chat_info")
+        self.assertEqual(action("profile_list", "Escape"), "info_back")
+
+    def test_member_buttons_have_the_info_keys_and_arrows(self):
+        # The buttons under the members: the info keys, and Left and
+        # Right go from one button to the next.
+        self.assertEqual(action("member_buttons", "l", ctrl=True), "info_copy_link")
+        self.assertEqual(action("member_buttons", "m", ctrl=True), "shared_media")
+        self.assertEqual(action("member_buttons", "Escape"), "info_back")
+        self.assertEqual(action("member_buttons", "Right"), "button_right")
+        self.assertEqual(action("member_buttons", "Left"), "button_left")
+
     def test_rows_of_buttons_and_tabs(self):
         for place in ("buttons", "left_buttons"):
             self.assertEqual(action(place, "Right"), "button_right")

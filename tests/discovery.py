@@ -96,6 +96,9 @@ def run():
     w.answer("searchPublicPosts", {"messages": [post], "next_offset": "next"}, star_count=0)
     assert "Report" in w.view.row_of((-9, 20)).text
     w.page_body.get_children()[1].clicked()
+    w.answer("searchPublicPosts", {"@type": "error", "message": "Offline"}, offset="next", star_count=0)
+    assert w.page_body.get_children()[1].get_sensitive()
+    w.page_body.get_children()[1].clicked()
     w.answer("searchPublicPosts", {"are_limits_exceeded": True}, offset="next", star_count=0)
     assert "No Stars" in w.spoken[-1]
     w.view.open_row((-9, 20))

@@ -91,24 +91,22 @@ def people(r):
 
 
 def mentions(r):
-    """Buttons go to where you were mentioned, and to new reactions."""
-    r.press_to("Tab", "button|Next mention, 1 new", 20)
-    r.key("space")
+    """Message options goes to where you were mentioned, and to new reactions."""
+    r.press("Message options")
+    r.choose("Next mention, 1 new", key="")
     r.expect("FOCUS list item|Bob Example: @sam_tester can you bring chairs?", "Next mention goes there")
     r.requested("searchChatMessages", lambda q: (q.get("filter") or {}).get("@type") == "searchMessagesFilterUnreadMention"
                 and q["chat_id"] == CLUB, "Telegram knows where")
     r.requested("viewMessages", lambda q: q["chat_id"] == CLUB and q["message_ids"] == [M(38)],
                 "you are on it: seen, though newer ones were read before")
-    r.key("Tab")
-    r.expect("FOCUS button|", "the buttons of the message")
-    r.wait_for(lambda: not any("Next mention" in x for x in r.go_round()), "and the button is gone")
+    r.wait_for(lambda: not any("Next mention" in x for x in r.entries()), "and the option is gone")
     r.inject({"@type": "updateMessageUnreadReactions", "chat_id": CLUB, "message_id": M(42),
               "unread_reaction_count": 1, "unread_reactions": [
                   {"@type": "unreadReaction", "type": {"@type": "reactionTypeEmoji", "emoji": "\u2764"},
                    "sender_id": world.user_id(ALICE), "is_big": False}]})
     time.sleep(0.5)
-    r.press_to("Tab", "button|Next reaction, 1 new", 20)
-    r.key("space")
+    r.press("Message options")
+    r.choose("Next reaction, 1 new", key="")
     r.expect("SAY There are no more.", "nothing there after all: said")
 
 
@@ -145,9 +143,9 @@ def once(r):
     r.key("End", "Up")
     r.expect("FOCUS list item|Self-destructing photo. ", "at the photo")
     r.key("ctrl+s")
-    r.expect("SAY This can't be saved", "it can't be saved")
+    r.expect("SAY Saving restricted by sender or chat.", "it can't be saved")
     r.key("ctrl+c")
-    r.expect("SAY This can't be copied", "nor copied")
+    r.expect("SAY Copying restricted by sender or chat.", "nor copied")
     r.key("space")
     r.expect("OPEN photo-", "it can be seen")
     r.requested("openMessageContent", lambda q: q["message_id"] == M(210), "then its time runs")
@@ -164,7 +162,7 @@ def edits(r):
     r.key("End")
     r.press_to("End", "A post with a mistke", 5)
     r.key("BackSpace")
-    r.expect("FOCUS text|Message, editing your message", "Backspace edits it, though it is not yours")
+    r.expect("FOCUS text|Message, editing", "Backspace edits it, though it is not yours")
     r.key("BackSpace", "BackSpace", "BackSpace")
     r.type("take")
     r.key("Return")

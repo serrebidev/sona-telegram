@@ -56,11 +56,11 @@ class PageList(Gtk.Box):
         self.list.connect("row-selected", self.near_end)
         if entries or buttons:
             menus.on_menu_key(self.list, self.row_menu)
-        self.buttons = Buttons("The selected one")
+        self.buttons = Buttons("Selection")
         for text, do, *key in buttons:
             self.buttons.put(button(text, lambda do=do: self.with_key(do), key[0] if key else ""))
         if entries:
-            self.buttons.put(button("More", self.options, "The menu key or Shift+F10"))
+            self.buttons.put(button("More", self.options, "Menu or Shift+F10"))
         if self.buttons.get_children():
             self.pack_start(strip(self.buttons), False, False, 0)
             self.buttons.show_all()

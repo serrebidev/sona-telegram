@@ -112,7 +112,7 @@ class People:
                      done="%s is not in your contacts any more." % name)
 
     def write_to_username(self):
-        name = self.ask_text("Write to a username", "Username", ok="_Open", about="Like @alice, or a t.me address.")
+        name = self.ask_text("Write to a username", "Username", ok="_Open", about="@alice or t.me link.")
         if name and name.strip():
             name = name.strip()
             if "/" in name:
@@ -151,7 +151,7 @@ class People:
     def new_channel(self):
         got = self.form("New channel", [("text", "name", "Name of the channel", ""), ("long", "about", "About it", "")],
                         "_Make the channel", check=lambda v: wording.name_wrong(v["name"], v["about"]),
-                        about="In a channel only you and its admins write; everybody else reads.")
+                        about="Only you and admins can post.")
         if got is None:
             return
         self.ask({"@type": "createNewSupergroupChat", "title": got["name"].strip(), "is_forum": False,

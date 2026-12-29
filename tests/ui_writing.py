@@ -396,7 +396,7 @@ def forms(r):
 
 def voice(r):
     r.key("ctrl+r")
-    r.expect("SAY Recording. Control+R sends it, Escape throws it away.", "Control+R records")
+    r.expect("SAY Recording. Control+R sends, Escape discards.", "Control+R records")
     r.expect("RECORDING started", "the microphone is on")
     r.key("ctrl+p")
     r.expect("SAY Paused.", "Control+P pauses")

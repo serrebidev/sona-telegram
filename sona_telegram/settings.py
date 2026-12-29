@@ -207,7 +207,7 @@ class SettingsPages:
             return "" if not name or re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{3,31}", name) else \
                 "A username has at least 5 letters, digits and underscores, and starts with a letter."
         got = self.form("My username", [("text", "name", "Username", now)], check=check,
-                        about="People can find you by it, and write to you without your number. Empty: none.")
+                        about="Public username. Leave blank to remove.")
         if got is not None:
             self.ask({"@type": "setUsername", "username": got["name"].strip().lstrip("@")}, self.profile_again,
                      done="Saved.")
@@ -232,7 +232,7 @@ class SettingsPages:
             return {"@type": "birthdate", "day": day.day, "month": day.month, "year": day.year if with_year else 0}
         got = self.form("My birthday", [("text", "day", "Birthday", self.birthday_words(now),
                                          "Like December 24, or 12/24/1990")],
-                        about="You can leave the year out. Empty: nobody is told.",
+                        about="Year optional. Leave blank to hide.",
                         check=lambda v: "Type a day, like December 24, or 12/24/1990." if born(v) is None else "")
         if got is not None:
             full["birthdate"] = born(got)
@@ -259,7 +259,7 @@ class SettingsPages:
         one."""
         got = self.form("Another phone number", [
             ("text", "phone", "New phone number", "", "With its country code, like +1 555 123 4567")], "_Send the code",
-            about="Your chats, contacts and groups come with you. Telegram sends a code to the new number.",
+            about="Chats, contacts and groups stay. Code goes to the new number.",
             check=lambda v: "" if any(c.isdigit() for c in v["phone"]) else "Type the phone number.")
         if got is None:
             return
@@ -287,7 +287,7 @@ class SettingsPages:
         def fill(box):
             self.add_words(box, "These are only for this computer.")
             self.add_check(box, "Read new messages of the open chat", s["read_open"], set_to("read_open"),
-                           "While its window is in front. Shortcut: %s." % keys.shortcut("auto_read"))
+                           "While active. %s." % keys.shortcut("auto_read"))
             self.add_choice(box, "Say who sent each message", config.SENDER_CHOICES, s["senders"],
                             set_to("senders", True))
             self.add_choice(box, "Speed of voice messages",
@@ -295,7 +295,7 @@ class SettingsPages:
                             str(s["speed"]), lambda k: set_to("speed")(float(k)))
             now = languages.code_of(s["translate_to"] or config.language())
             self.add_button(box, "Translate to: %s..." % languages.name_of(now), self.choose_language,
-                            "The language that Translate in a message's menu gives.")
+                            "For message translation.")
         self.open_page("Reading and playing", fill)
 
     def choose_language(self):
@@ -338,14 +338,14 @@ class SettingsPages:
             self.add_check(box, "A sound for new messages", s["sound"], lambda on: s.__setitem__("sound", on))
             fixed = autostart.fixed()
             w = self.add_check(box, "Start when you log in", autostart.is_on(), startup,
-                               "Your own system settings decide this, so it can't be switched here." if fixed else
-                               "Then you hear new messages with the window closed. It starts without a window.")
+                               "Managed by system settings." if fixed else
+                               "Starts in background for notifications.")
             w.set_sensitive(not fixed)
             self.add_words(box, "These count on all your devices. A chat that is muted stays quiet.")
             for key, words, kind in SCOPES:
                 self.add_check(box, "Messages in " + words.lower(), not self.model.scope_mute.get(key),
                                lambda on, k=key, t=kind: scope(k, t, on, mute_for=0 if on else 366 * DAY),
-                               "Chats that you muted or unmuted yourself keep that.")
+                               "Individual chat settings still apply.")
             for words, field in (("Messages that mention me, also in muted groups", "disable_mention_notifications"),
                                  ("Pinned messages, also in muted groups",
                                   "disable_pinned_message_notifications")):
@@ -404,9 +404,9 @@ class SettingsPages:
                 self.add_button(box, self.rule_words(question, got[name]),
                                 lambda n=name, q=question: self.privacy_rule(n, q, got))
             self.add_button(box, "Blocked people", self.blocked_people)
-            self.add_button(box, "Two-step password", self.two_step, "A password besides the code, for logging in.")
+            self.add_button(box, "Two-step password", self.two_step, "Required with your login code.")
             self.add_button(box, "Passcode of this window", self.passcode_page,
-                            "Asks for a passcode before it shows your chats.")
+                            "Locks access to chats.")
             self.add_button(box, "Websites you are logged in to with Telegram", self.websites)
             self.add_button(box, "New chats delete their messages...", self.default_delete)
             if got["ttl"].get("days"):
@@ -495,7 +495,7 @@ class SettingsPages:
                 list(DELETE_AFTER) + [(now, "After " + wording.span_words(now))]
             got = self.form("New chats", [("choice", "time", "Delete their messages", str(now),
                                            [(str(s), w) for s, w in choices])],
-                            about="For both of you, in private chats that you start from now on.")
+                            about="Both sides of new private chats you start.")
             if got is not None:
                 self.ask({"@type": "setDefaultMessageAutoDeleteTime", "message_auto_delete_time": {
                     "@type": "messageAutoDeleteTime", "time": int(got["time"])}}, done="Saved.")
@@ -543,7 +543,7 @@ class SettingsPages:
                 self.add_button(box, "Change the password...", lambda: self.set_password(True))
                 self.add_button(box, "Recovery email..." if state.get("has_recovery_email_address")
                                 else "Add a recovery email...", self.set_recovery,
-                                "Telegram sends a code there when you forget the password.")
+                                "Receives password reset codes.")
                 self.add_button(box, "Switch it off...", self.drop_password)
             else:
                 self.add_words(box, "Your account has no two-step password%s. With one, nobody can log in as you with "
@@ -656,7 +656,7 @@ class SettingsPages:
             return "" if values["new"] == values["again"] else "The two are not the same."
         got = self.form("Passcode", [("password", "new", "New passcode", ""),
                                      ("password", "again", "New passcode again", "")], check=check,
-                        about="Any letters and digits, at least 4. If you forget it, you have to log out and in again.")
+                        about="At least 4 letters or digits. If forgotten, log out and back in.")
         if got:
             self.app.settings["passcode"] = config.passcode_hash(got["new"])
             self.lock_button.show()
@@ -680,7 +680,7 @@ class SettingsPages:
                     wording.size_words(result.get("files_size", 0)) or "nothing", wording.plural(count, "file"),
                     wording.size_words(result.get("database_size", 0)) or "nothing"))
                 self.add_button(box, "Delete the files...", self.clear_files,
-                                "They stay on Telegram, and come again when you open them.")
+                                "Reopen to download again from Telegram.")
                 keep = int(self.model.options.get("storage_max_time_from_last_access") or 0) \
                     if self.model.options.get("use_storage_optimizer") else 0
                 choices = [(str(s), w) for s, w in KEEP_FILES]
@@ -688,7 +688,7 @@ class SettingsPages:
                     choices.insert(0, (str(keep), wording.span_words(keep)))
                 self.add_choice(box, "Keep files that you don't open for", choices, str(keep), self.keep_files)
                 self.add_button(box, "Your downloads", self.key_downloads, shortcut=keys.shortcut("downloads"))
-                self.add_button(box, "Proxies", self.proxies, "Another way to Telegram, where it is blocked.")
+                self.add_button(box, "Proxies", self.proxies, "Connect where Telegram is blocked.")
             self.open_page("Data and storage", fill)
         self.ask({"@type": "getStorageStatisticsFast"}, show)
 

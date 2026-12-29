@@ -71,9 +71,9 @@ def links(r):
     r.key("alt+l")
     r.expect("COPIED https://sonalinux.com/book-club", "Copy link (Alt+L)")
     r.key("alt+s")
-    r.expect("SAY A link has no file to save. Control+L copies it.", "Save (Alt+S) on a link says why not")
+    r.expect("SAY No file. Control+L copies the link.", "Save (Alt+S) on a link says why not")
     r.key("alt+p")
-    r.expect("SAY Only voice messages, music and the sound of videos play here.", "Play (Alt+P) on a link says why not")
+    r.expect("SAY Play supports audio and video sound only.", "Play (Alt+P) on a link says why not")
     r.key("alt+n")
     r.expect("SAY Sona Book Club, https://sonalinux.com/book-club", "Say again (Alt+N)")
 

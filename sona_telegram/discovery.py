@@ -87,6 +87,7 @@ class Discovery:
                     return
                 error = ""
                 if result.get("@type") == "error":
+                    more.set_sensitive(True)
                     error = wording.error_words(result)
                 elif result.get("are_limits_exceeded"):
                     error = "Free public post searches are used up. No Stars were spent."
