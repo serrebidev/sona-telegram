@@ -96,7 +96,7 @@ def asks(r):
                 "a quiz")
     r.press_to("Tab", "button|A quiz", 12, "Tab comes to the button you pressed last")
     r.key("Right", "space")
-    r.expect("SAY This button needs one of Telegram's own programs.", "and one that can't be done here")
+    r.expect("SAY Use an official Telegram app.", "and one that can't be done here")
 
 
 def once(r):

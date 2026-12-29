@@ -27,7 +27,7 @@ def chat_menu(r):
                 q["notification_settings"]["mute_for"] == 3600 and not q["notification_settings"]["use_default_mute_for"],
                 "one hour")
     r.key("Up", "Down")
-    r.expect("FOCUS list item|Alice Example, 2 new messages, muted", "the row says it")
+    r.expect("FOCUS list item|Alice Example, 2 unread, muted", "the row says it")
     r.choose("Unmute")
     r.expect("SAY Unmuted.", "unmuted")
     r.choose("Pin")

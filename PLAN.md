@@ -282,32 +282,17 @@ the window: these open in the browser or need Telegram's own app.
   Those that come as one stream are there with version 2.5.0: streamparts.py
   reads the parts, voicestream.py fetches and plays them. Tested with parts
   made here (tests/standin_stream.py). Left out: pictures.
-- From Unigram, and not here: drawing on photos, making stickers, themes and
-  other looks, gifts and paid things, mini apps, topics of a bot's chat,
-  business tools.
+- From Unigram, and not here: recording video messages, drawing on photos,
+  making stickers, themes and other looks, QR code login, pictures in
+  voice chats, group calls without a group, gifts and paid things, mini
+  apps, topics of a bot's chat, business tools.
 
-### Added on December 27, 2026 (PRs #19-#22)
+### Story and video controls
 
-- **PR #19 — OCR on photos, stickers, and image documents**
-  (`sona_telegram/ocr.py`, `actions.py`, `keys.py`): Tesseract OCR matching
-  Linda's invocation (`OMP_THREAD_LIMIT=1`, `stdin`/`stdout`, `--dpi`, greyscale
-  PGM with dark-on-light auto-invert, scaling up small images and capping at 6M
-  pixels). Available as "Read text in image" (`Alt+R`).
-- **PR #20 — QR code login & passkeys** (`sona_telegram/login.py`,
-  `settings.py`): `requestQrCodeAuthentication` and
-  `authorizationStateWaitOtherDeviceConfirmation` with Copy link button and
-  optional `qrencode` image; Passkeys under `Settings > Privacy and security`
-  (`getLoginPasskeys`, `removeLoginPasskey`).
-- **PR #21 — Screen sharing toggle, video surface & link-based E2EE group
-  calls** (`sona_telegram/voicechat.py`, `voicewindow.py`, `links.py`):
-  `startGroupCallScreenSharing` / `endGroupCallScreenSharing`, `video_area`
-  surface, `createGroupCall` / `joinGroupCall` (`inputGroupCallLink`), and
-  `internalLinkTypeGroupCall` handling.
-- **PR #22 — Video stories, story reposting, story albums & round video notes**
-  (`sona_telegram/stories.py`, `sending.py`): `post_video_story()`
-  (`inputStoryContentVideo`), `repost_story()` (`from_story_full_id`),
-  `create_story_album()` (`createStoryAlbum`), and `send_video_note()`
-  (`inputMessageVideoNote`).
-- **Still requires live Telegram accounts/hardware:** end-to-end verification
-  of 1:1 calls, group voice chats, live streams, PipeWire screen capture, and
-  live QR/passkey login against Telegram's live servers and official clients.
+- New story accepts photos and videos up to 60 seconds. Reposting a
+  forwardable story asks who may see it. A story kept on your profile
+  can start a new album.
+- More to send accepts an existing square video as a round video note.
+  Camera recording and video editing remain separate work.
+- Test uploads, reposts and privacy settings with a live account before
+  promising support for every client and media format.

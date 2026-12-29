@@ -75,11 +75,11 @@ class Login:
         grid = Gtk.Grid(column_spacing=8, row_spacing=8)
         self.login_rows = {}
         steps = [
-            ("phone", "_Phone number:", "Your phone number with its country code, like +1 555 123 4567"),
+            ("phone", "_Phone number:", "Include country code, e.g. +1 555 123 4567"),
             ("code", "_Code from Telegram:", ""),
             ("password", "Two-step _password:", ""),
             ("recovery", "_Code from your email:", ""),
-            ("email", "_Email address:", "Telegram asks for an email address for logging in"),
+            ("email", "_Email address:", "Login email"),
             ("email_code", "Code from the _email:", ""),
         ]
         for n, (step, text, hint) in enumerate(steps):
@@ -116,7 +116,7 @@ class Login:
         self.forgot_button = Gtk.Button.new_with_mnemonic("_Forgot the password")
         self.forgot_button.connect("clicked", lambda *_: self.forgot_password())
         self.login_back = Gtk.Button.new_with_mnemonic("_Back")
-        self.login_back.set_tooltip_text("Shortcut: Escape.")
+        self.login_back.set_tooltip_text("Escape.")
         self.login_back.connect("clicked", lambda *_: self.key_stop_adding())
         for b in (self.next_button, self.resend_button, self.forgot_button, self.other_number, self.login_back):
             row.pack_start(b, False, False, 0)
@@ -236,24 +236,21 @@ class Login:
         if self.locked and self.app.account.adding:
             return          # it is shown when you unlock
         if kind == "authorizationStateWaitPhoneNumber":
-            self.show_step("phone", "Type your phone number with its country code, and press Enter.")
+            self.show_step("phone", "Include country code. Press Enter.")
         elif kind == "authorizationStateWaitCode":
             self.show_step("code", wording.code_type_words(state.get("code_info"), self.app.client.execute)
-                           + " Type the code, and press Enter.")
+                           + " Press Enter to submit.")
         elif kind == "authorizationStateWaitPassword":
             pattern = state.get("recovery_email_address_pattern")
             if pattern:
-                self.show_step("recovery", "Telegram sent a code to your recovery email, %s. Type it, and press "
-                               "Enter. It switches the two-step password off." % pattern)
+                self.show_step("recovery", "Code sent to %s. Enter disables the two-step password." % pattern)
                 return
             hint = state.get("password_hint")
-            self.show_step("password", "Your account has a two-step verification password. Type it, "
-                           "and press Enter." + (" Its hint: %s." % hint if hint else ""))
+            self.show_step("password", "Press Enter to submit." + (" Hint: %s." % hint if hint else ""))
         elif kind == "authorizationStateWaitEmailAddress":
-            self.show_step("email", "Telegram asks for an email address for logging in. Type it, "
-                           "and press Enter.")
+            self.show_step("email", "Login email. Press Enter to submit.")
         elif kind == "authorizationStateWaitEmailCode":
-            self.show_step("email_code", "Telegram sent a code to your email. Type it, and press Enter.")
+            self.show_step("email_code", "Check your email. Press Enter to submit.")
         elif kind in OTHER_WAYS:
             # Nothing can be done about it here, but to try again.
             stays = self.step == "phone"

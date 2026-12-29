@@ -177,5 +177,30 @@ class Pictures(unittest.TestCase):
                 self.assertLess(corner[0], 60, name + ": black above it")
 
 
+@unittest.skipIf(files is None, "GTK is not here")
+class Reposting(unittest.TestCase):
+    def test_repost_uses_real_media_and_keeps_the_selected_audience(self):
+        from unittest.mock import Mock
+        from sona_telegram.stories import Stories
+        window = Stories()
+        window.model = Mock(me=ME)
+        window.parsed = Mock(return_value=None)
+        window.ask = Mock()
+        story = {"poster_chat_id": ALICE, "id": 3, "can_be_forwarded": True,
+                 "content": {"@type": "storyContentPhoto", "photo": {"sizes": [
+                     {"width": 400, "height": 300, "photo": {"id": 8}},
+                     {"width": 40, "height": 30, "photo": {"id": 9}}]}}}
+        privacy = {"@type": "storyPrivacySettingsContacts", "except_user_ids": []}
+        window.repost_story(story, privacy=privacy)
+        request = window.ask.call_args.args[0]
+        self.assertEqual(request["privacy_settings"], privacy)
+        self.assertEqual(request["content"]["photo"]["id"], 8)
+        self.assertEqual(request["from_story_full_id"]["poster_chat_id"], ALICE)
+        window.ask.reset_mock()
+        story["can_be_forwarded"] = False
+        window.repost_story(story, privacy=privacy)
+        window.ask.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()

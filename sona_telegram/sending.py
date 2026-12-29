@@ -21,7 +21,8 @@ class Sending:
         secret = m.is_secret(chat_id)
         # Two people have no polls: only you alone, or you and a bot.
         polls = not m.is_private(chat_id) or not secret and (m.is_bot(chat_id) or m.user_of(chat_id) == m.me)
-        return [("Photo or video...", self.send_photo), ("Music...", self.send_music), None,
+        return [("Photo or video...", self.send_photo), ("Music...", self.send_music),
+                ("Video note...", self.choose_video_note), None,
                 polls and ("Poll...", self.make_poll),
                 premium and not secret and ("Checklist...", self.make_checklist),
                 ("Contact...", self.send_contact), ("Place...", self.send_place),
@@ -152,7 +153,7 @@ class Sending:
             if right is None:
                 return False
             why = self.form("Quiz", [("text", "why", "What people read after a wrong answer", "")], "_Send",
-                            about="You can leave this empty.",
+                            about="Optional.",
                             check=lambda v: wording.too_long("This text", v["why"], 200))
             if why is None:
                 return False
@@ -368,6 +369,18 @@ class Sending:
             self.ask({"@type": "getInlineQueryResults", "bot_user_id": (result.get("type") or {}).get("user_id", 0),
                       "chat_id": chat_id, "query": words.strip(), "offset": ""}, found)
         self.ask({"@type": "searchPublicChat", "username": bot}, chat)
+
+    def choose_video_note(self):
+        paths = self.choose_files("Choose a square video", ("Videos", ["video/*"]), many=False)
+        if not paths:
+            return
+        path = next(iter(paths))
+        media = files.about_media(path)
+        if not (0 < media["duration"] <= 60 and media["width"] and media["width"] == media["height"]):
+            self.announce("Choose a square video up to 60 seconds long.")
+            return
+        if self.question("Send this video note?", path):
+            self.send_video_note(path, media["duration"], media["width"])
 
     def send_video_note(self, path, duration=0, length=0, done="Video message sent."):
         """Send a round video message file using TDLib's inputMessageVideoNote."""

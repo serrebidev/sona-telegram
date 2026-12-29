@@ -44,7 +44,7 @@ def one_by_one(r):
         driver.fail("asked again: %s" % viewed(r, TALK))
     print("ok: each is told only once")
     r.key("Escape")
-    r.on("list item|Sona News Chat, group, 58 new messages", "the chat's row says how many are left")
+    r.on("list item|Sona News Chat, group, 58 unread", "the chat's row says how many are left")
 
 
 def by_looking(r):
@@ -57,20 +57,20 @@ def by_looking(r):
     r.key("Up")
     r.inject({"@type": "standinNews", "what": "reaction", "chat_id": ALICE, "id": M(13)})
     time.sleep(0.5)
-    r.press_to("Tab", "button|Next reaction, 1 new", 20)
-    r.key("space")
-    r.expect("FOCUS list item|You: Replying to Alice Example. Bring the book!", "to another one: a button goes there")
+    r.press("Message options")
+    r.choose("Next reaction, 1 new", key="")
+    r.expect("FOCUS list item|You: Replying to Alice Example. Bring the book!", "to another one: an option goes there")
     r.on("list item|You: Replying", "with the keyboard")
-    stops = r.go_round()
-    if any("Next reaction" in x for x in stops):
-        driver.fail("the button is still there: %s" % stops)
+    entries = r.entries()
+    if any("Next reaction" in x for x in entries):
+        driver.fail("the option is still there: %s" % entries)
     print("ok: and is gone, for it was seen")
     r.open_chat("Sona News, channel")
     r.inject({"@type": "standinNews", "what": "vote", "chat_id": NEWS, "id": M(49)})
     time.sleep(0.5)
-    r.press_to("Tab", "button|Next vote, 1 new", 20)
-    r.key("space")
-    r.expect("FOCUS list item|Sona News: Poll: Which reader do you use?", "somebody voted: a button goes to the poll")
+    r.press("Message options")
+    r.choose("Next vote, 1 new", key="")
+    r.expect("FOCUS list item|Sona News: Poll: Which reader do you use?", "somebody voted: an option goes to the poll")
     r.requested("searchChatMessages", lambda q: (q.get("filter") or {}).get("@type") == "searchMessagesFilterUnreadPollVote",
                 "Telegram knows where")
     r.key("Escape")
@@ -115,13 +115,13 @@ def topics(r):
     r.requested("toggleChatIsMarkedAsUnread", lambda q: q["chat_id"] == USERS and not q["is_marked_as_unread"],
                 "not marked any more, once you looked")
     r.key("Down")
-    r.expect("FOCUS list item|Help, 4 new messages. Carol Sample: In the other one.", "all of them, in Telegram's order")
+    r.expect("FOCUS list item|Help, 4 unread. Carol Sample: In the other one.", "all of them, in Telegram's order")
     r.key("Down")
-    r.expect("FOCUS list item|Ideas, closed, 1 new message, muted. Bob Example: In the quiet topic.", "the third one too")
+    r.expect("FOCUS list item|Ideas, closed, 1 unread, muted. Bob Example: In the quiet topic.", "the third one too")
     r.new(USERS, 432, "Still here?", CAROL, topic_id={"@type": "messageTopicForum", "forum_topic_id": HELP})
     r.expect("SAY Sona Users, from Carol Sample: Still here?", "a new message")
     r.key("Up")
-    r.expect("FOCUS list item|Help, 5 new messages. Carol Sample: Still here?", "its topic's row has it")
+    r.expect("FOCUS list item|Help, 5 unread. Carol Sample: Still here?", "its topic's row has it")
     r.choose("Mark as read")
     r.requested("viewMessages", lambda q: q["chat_id"] == USERS and q["message_ids"] == [M(432)] and q["source"][
         "@type"] == "messageSourceForumTopicHistory", "all of the topic, read")

@@ -405,7 +405,7 @@ def post(r):
     r.key("alt+1", "Home")
     r.choose("New story...")
     r.choose_file(os.path.join(folder, "notes.txt"))
-    r.expect("SAY Only photos can be a story from here.", "a file that is no photo")
+    r.expect("SAY Choose a photo or video.", "a file that is no photo")
     to_stories(r)
     r.button("New story...")
     r.choose_file(os.path.join(folder, "a.png"))
