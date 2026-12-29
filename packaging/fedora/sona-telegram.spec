@@ -47,12 +47,13 @@ Requires:       speech-dispatcher-utils
 # Music in the M4A format, and other sounds that GStreamer's own parts
 # don't know.
 Recommends:     gstreamer1-plugin-libav
+# Reading the text in a picture.
+Recommends:     tesseract
+Recommends:     tesseract-langpack-eng
 # The sound of a new message (canberra-gtk-play), and where Downloads is.
 Recommends:     libcanberra-gtk3
 Recommends:     sound-theme-freedesktop
 Recommends:     xdg-user-dirs
-Recommends:     tesseract
-Recommends:     tesseract-langpack-eng
 
 %description
 A Telegram program that is made to be used with a screen reader and the
