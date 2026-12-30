@@ -385,7 +385,16 @@ class Actions:
         if not ocr.program():
             self.announce(ocr.MISSING)
             return
-        if self.reading_picture:
+        f, name = attachment(m)
+        if f is None and (m.get("content") or {}).get("@type") == "messageSticker":
+            # A sticker's file is not one of the program's attachments.
+            f = (m["content"].get("sticker") or {}).get("sticker")
+            name = "sticker-%s.webp" % m.get("id", 0)
+        size = (f or {}).get("size") or (f or {}).get("expected_size") or 0
+        if size > ocr.BIGGEST:
+            self.announce("This picture is too large to read: %s." % wording.size_words(size))
+            return
+        if self.reading_picture or ((f or {}).get("local") or {}).get("is_downloading_active"):
             self.announce("Still reading the last picture.")
             return
         account = self.app.account
@@ -395,7 +404,10 @@ class Actions:
             self.announce("Reading the picture.")
 
             def work():
-                words, wrong = ocr.read(path)
+                try:
+                    words, wrong = ocr.read(path)
+                except Exception:       # whatever it was: say so, and let go of the flag
+                    words, wrong = "", "Reading the picture went wrong."
                 GLib.idle_add(lambda: self.app.when_free(lambda: finish(words, wrong)) and False)
             threading.Thread(target=work, daemon=True).start()
 
@@ -406,13 +418,13 @@ class Actions:
             if wrong:
                 self.announce(wrong)
                 return
-            if m.get("self_destruct_type"):
-                self.was_opened(m)          # you know what is in it now
             if words:
+                if m.get("self_destruct_type"):
+                    self.was_opened(m)          # you know what is in it now
                 self.text_dialog("Words in the picture", words)
             else:
                 self.announce("No words found in the picture.")
-        self.with_file(m, got)
+        self.with_file(m, got, given=(f, name))
 
     def key_text_window(self):
         m = self.need_message()

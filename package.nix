@@ -12,12 +12,16 @@
 # The file then sits in the Nix store, which every account on the
 # computer can read. That is how every Telegram program ships its ID.
 { lib, stdenvNoCC, makeWrapper, wrapGAppsHook3, gobject-introspection, gtk3, tesseract
+, webp-pixbuf-loader
 , gsettings-desktop-schemas, adwaita-icon-theme, hicolor-icon-theme
 , shared-mime-info, python3, tdlib, gst_all_1, libnice, xdg-utils, speechd
 , src, version ? "2.5.0", apiFile ? null }:
 
 let
   python = python3.withPackages (p: [ p.pygobject3 p.pycairo ]);
+  # Plain tesseract brings every language, about 1 GB; the reading is
+  # done with English, as in Sona's Cthulhu.
+  tesseractEng = tesseract.override { enableLanguages = [ "eng" ]; };
 in
 stdenvNoCC.mkDerivation {
   pname = "sona-telegram";
@@ -25,7 +29,9 @@ stdenvNoCC.mkDerivation {
 
   nativeBuildInputs = [ makeWrapper wrapGAppsHook3 gobject-introspection python ];
   # gst-plugins-bad and libnice are for calls.
-  buildInputs = [ gtk3 gsettings-desktop-schemas libnice ]
+  # webp-pixbuf-loader: the picture loaders have no WebP without it,
+  # and still stickers are WebP.
+  buildInputs = [ gtk3 gsettings-desktop-schemas libnice webp-pixbuf-loader ]
     ++ (with gst_all_1; [ gstreamer gst-plugins-base gst-plugins-good gst-plugins-bad gst-libav ]);
   dontBuild = true;
   dontWrapGApps = true;
@@ -62,7 +68,7 @@ stdenvNoCC.mkDerivation {
     makeWrapper ${python}/bin/python3 $out/bin/sona-telegram \
       "''${gappsWrapperArgs[@]}" \
       --add-flags "-m sona_telegram" \
-      --suffix PATH : ${lib.makeBinPath [ tesseract ]} \
+      --suffix PATH : ${lib.makeBinPath [ tesseractEng ]} \
       --prefix PYTHONPATH : "$out/share/sona-telegram" \
       --set-default SONA_TELEGRAM_TDJSON ${tdlib}/lib/libtdjson.so \
       --suffix PATH : ${lib.makeBinPath [ xdg-utils speechd ]} \

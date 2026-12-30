@@ -115,7 +115,7 @@ class Said(unittest.TestCase):
         w.app, w.announce, w.text_dialog, w.was_opened = mock.Mock(), mock.Mock(), mock.Mock(), mock.Mock()
         w.app.closed_to_others.return_value = False
         w.app.when_free.side_effect = lambda then: then()
-        w.with_file = lambda _m, then: then("p.png", "photo")
+        w.with_file = lambda _m, then, **kw: then("p.png", "photo")
 
         def read(_path):
             while_reading(w)
@@ -146,6 +146,63 @@ class Said(unittest.TestCase):
         m = dict(PHOTO, self_destruct_type={"@type": "messageSelfDestructTypeImmediately"})
         self.read(("Meet me", ""), m).was_opened.assert_called_once_with(m)
         self.read(("", "Too long."), m).was_opened.assert_not_called()
+        self.read(("", ""), m).was_opened.assert_not_called()
+
+    def test_a_thread_error_is_said_and_the_next_try_can_start(self):
+        w = actions.Actions()
+        w.app, w.announce, w.text_dialog, w.was_opened = mock.Mock(), mock.Mock(), mock.Mock(), mock.Mock()
+        w.app.closed_to_others.return_value = False
+        w.app.when_free.side_effect = lambda then: then()
+        w.with_file = lambda _m, then, **kw: then("p.png", "photo")
+        with mock.patch.object(ocr, "program", return_value="tesseract"), \
+                mock.patch.object(ocr, "read", side_effect=RuntimeError("bang")), \
+                mock.patch.object(actions.threading, "Thread", side_effect=lambda target, daemon: mock.Mock(
+                    start=target)), \
+                mock.patch.object(actions.GLib, "idle_add", side_effect=lambda then: then()):
+            w.read_picture(PHOTO)
+        w.announce.assert_called_with("Reading the picture went wrong.")
+        self.assertFalse(w.reading_picture)
+        w2 = self.read(("Meet me", ""))
+        w2.text_dialog.assert_called_once_with("Words in the picture", "Meet me")
+
+    def test_too_large_a_picture_is_refused(self):
+        big = message("messagePhoto", photo={"sizes": [
+            {"width": 100, "height": 100, "photo": {"id": 7, "size": ocr.BIGGEST + 1}}]})
+        w = actions.Actions()
+        w.app, w.announce, w.with_file = mock.Mock(), mock.Mock(), mock.Mock()
+        with mock.patch.object(ocr, "program", return_value="tesseract"):
+            w.read_picture(big)
+        w.with_file.assert_not_called()
+        self.assertIn("too large to read", w.announce.call_args[0][0])
+
+    def test_still_downloading_is_still_reading(self):
+        coming = message("messagePhoto", photo={"sizes": [
+            {"width": 100, "height": 100, "photo": {"id": 7, "size": 10,
+                                                   "local": {"is_downloading_active": True}}}]})
+        w = actions.Actions()
+        w.app, w.announce, w.with_file = mock.Mock(), mock.Mock(), mock.Mock()
+        with mock.patch.object(ocr, "program", return_value="tesseract"):
+            w.read_picture(coming)
+        w.with_file.assert_not_called()
+        w.announce.assert_called_once_with("Still reading the last picture.")
+
+    def test_a_stickers_file_is_handed_over(self):
+        sticker = {"@type": "file", "id": 9, "size": 10}
+        m = message("messageSticker", sticker={"format": {"@type": "stickerFormatWebp"}, "sticker": sticker})
+        handed = []
+        w = actions.Actions()
+        w.app, w.announce, w.text_dialog, w.was_opened = mock.Mock(), mock.Mock(), mock.Mock(), mock.Mock()
+        w.app.closed_to_others.return_value = False
+        w.app.when_free.side_effect = lambda then: then()
+        w.with_file = lambda _m, then, **kw: (handed.append(kw.get("given")), then("p.webp", "sticker"))[1]
+        with mock.patch.object(ocr, "program", return_value="tesseract"), \
+                mock.patch.object(ocr, "read", return_value=("A cat", "")), \
+                mock.patch.object(actions.threading, "Thread", side_effect=lambda target, daemon: mock.Mock(
+                    start=target)), \
+                mock.patch.object(actions.GLib, "idle_add", side_effect=lambda then: then()):
+            w.read_picture(m)
+        self.assertEqual(handed, [(sticker, "sticker-5.webp")])
+        w.text_dialog.assert_called_once_with("Words in the picture", "A cat")
 
     def test_another_account_or_locked(self):
         for change in (lambda w: setattr(w.app, "account", mock.Mock()),

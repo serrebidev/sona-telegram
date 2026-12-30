@@ -15,6 +15,7 @@ from . import files
 
 TIMEOUT = 60                # seconds
 MOST = 6_000_000            # pixels; more takes long and reads no better
+BIGGEST = 20_000_000        # bytes; a larger file decodes to far more than MOST
 NO_LANGUAGES = {"osd", "equ", "snum"}       # other data of Tesseract
 MISSING = "Reading text in pictures needs the program Tesseract, which is not installed."
 # The two letters of a locale, and the three of Tesseract.
