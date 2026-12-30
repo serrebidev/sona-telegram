@@ -57,7 +57,8 @@ class Login:
     def show_qr_confirmation(self, link):
         """Refresh in place. Keep the short-lived login link out of speech and process arguments."""
         self.step = None
-        first = not self._qr_link
+        first = not self._qr_link or self.qr_again
+        self.qr_again = bool(self.locked)       # locked away, it is said and focused when you are back
         self._qr_link = link
         self.qr_image.clear()
         words = "On your phone open Telegram, Settings, Devices, Link Desktop Device."
@@ -73,7 +74,9 @@ class Login:
             except (OSError, GLib.Error, subprocess.SubprocessError):
                 pass
         if self.qr_image.get_pixbuf() is None:
-            words = "No QR image available. Copy the login link only to your own device."
+            words = ("No QR code can be shown: the program qrencode is not installed. " if not program
+                     else "No QR code can be shown. ") + \
+                    "Telegram's phone apps cannot log in from the link itself, only from the picture."
         self.wait("Telegram asks you to confirm this login on another device. " + words, speak=first)
         self.qr_box.show()
         self.qr_copy.set_sensitive(bool(link))
@@ -81,11 +84,14 @@ class Login:
         self.qr_stop.set_label("_Back to " + account.before.name().replace("_", "__") if account.adding
                                else "Use a _phone number")
         if first:
-            self.qr_copy.grab_focus()
+            (self.qr_copy if self.qr_image.get_pixbuf() is not None else self.qr_stop).grab_focus()
 
     def stop_qr_login(self):
         """TDLib takes no phone number while it waits for the other device:
-        it has to start anew. Nobody is logged in yet, so nothing is lost."""
+        it has to start anew. Only while it still waits: if the phone has
+        just confirmed, this login is an account now, and is left alone."""
+        if (self.model.auth or {}).get("@type") != "authorizationStateWaitOtherDeviceConfirmation":
+            return
         if not self.key_stop_adding():
             self.app.account.destroy()
 
@@ -99,6 +105,7 @@ class Login:
         self.wait_label = label("Starting Telegram.")
         box.pack_start(self.wait_label, False, False, 0)
         self._qr_link = ""
+        self.qr_again = False
         self.qr_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         self.qr_box.set_no_show_all(True)
         self.qr_image = Gtk.Image()
@@ -318,6 +325,8 @@ class Login:
     def show_auth(self, state):
         kind = state.get("@type", "")
         if self.locked and self.app.account.adding:
+            if kind == "authorizationStateWaitOtherDeviceConfirmation":
+                self.qr_again = True      # it is said, and focused, when you unlock
             return          # it is shown when you unlock
         if kind != "authorizationStateWaitOtherDeviceConfirmation":
             self.clear_qr()

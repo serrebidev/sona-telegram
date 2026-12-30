@@ -627,7 +627,12 @@ class SettingsPages:
             names = {p["id"]: p.get("name") or "Passkey" for p in result.get("passkeys") or []}
 
             def remove(number):
-                if self.question("Remove the passkey %s?" % names[number],
+                which = names[number]
+                mine = next(p for p in result.get("passkeys") or [] if p["id"] == number)
+                if not mine.get("name"):
+                    # Two without a name sound the same; the day tells them apart.
+                    which += ", added " + wording.time_words(mine.get("addition_date"))
+                if self.question("Remove the passkey %s?" % which,
                                  "Nobody can log in to your account with it any more.", (("_Remove", 1),)):
                     self.ask({"@type": "removeLoginPasskey", "passkey_id": number},
                              lambda _r: lists[0].take(number), done="Passkey removed.")

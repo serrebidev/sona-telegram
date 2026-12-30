@@ -113,8 +113,9 @@ made with a code from your recovery email.
 
 Log in with QR code shows a code to scan with the Telegram app on a phone
 where you are logged in: Settings, Devices, Link Desktop Device. The code
-changes by itself now and then. Copy link copies the address in it, to
-open it on that phone instead. The picture needs qrencode.
+changes by itself now and then. The picture needs qrencode: without it no
+code can be shown, and the phone apps cannot log in from the address in
+the code, only from the picture.
 
 
 Several accounts
