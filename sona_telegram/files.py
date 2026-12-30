@@ -118,6 +118,13 @@ def about_media(path):
                 out["width"], out["height"] = stream.get_width(), stream.get_height()
                 caps = stream.get_caps()
                 out["codec"] = caps.get_structure(0).get_name().rpartition("-")[2] if caps else ""
+                stream_tags = stream.get_tags()
+                if stream_tags is not None:
+                    got, turn = stream_tags.get_string(Gst.TAG_IMAGE_ORIENTATION)
+                    if got and ("rotate-90" in turn or "rotate-270" in turn):
+                        # Stored sideways, but shown upright: it is as
+                        # wide and as tall as it is shown, not as stored.
+                        out["width"], out["height"] = out["height"], out["width"]
                 break
         tags = info.get_tags()
         if tags is None and info.get_audio_streams():

@@ -27,6 +27,7 @@ class Messages:
         self.voters = {}                # (poll, its choice): who voted for it, besides you
         self.started = []               # the names of bots that a link may start by itself
         self.next_file = 600
+        self.downloaded_files = set()   # the files that were downloaded here, by number
 
     # ----- reading -----
     def history(self, q, there):
@@ -679,6 +680,7 @@ class Messages:
         with open(path, "wb") as f:
             f.write(b"stand-in file %d\n" % q["file_id"])
         f = a_file(q["file_id"], os.path.getsize(path), path)
+        self.downloaded_files.add(q["file_id"])
         self.send("updateFile", file=f)
         return f
 

@@ -54,7 +54,7 @@ def whose(r):
     r.key("Down")
     r.expect("FOCUS list item|Sona News, 1 story, ", "a channel; you saw its story")
     r.tab_order(["button|Show", "button|New story...", "button|Hidden stories, 1 chat", "button|Stories on my profile",
-                 "button|My old stories", "button|My close friends..."])
+                 "button|My albums...", "button|My old stories", "button|My close friends..."])
     r.key("Escape")
     r.on("list item|Stories, 3 chats", "Escape: back at the row")
 
@@ -473,8 +473,10 @@ def again(r):
     post_it(r)
     q = r.requested("postStory", lambda q: q["from_story_full_id"], "posted, as hers")
     if q["from_story_full_id"]["poster_chat_id"] != ALICE or q["chat_id"] != ME or \
-            q["caption"]["text"] != "Look" or "inputFileId" not in json.dumps(q["content"]):
+            q["caption"]["text"] != "Look" or "inputFileLocal" not in json.dumps(q["content"]):
         driver.fail("another story: %s" % q)
+    r.requested("downloadFile", lambda q: q["file_id"] == 911,
+                "its file was downloaded first: posting uploads it anew")
     r.expect("SAY Your story is there for others now.", "there")
     r.key("Escape")
     r.key("Home")
@@ -498,6 +500,21 @@ def again(r):
                 and q["story_poster_chat_id"] == ME, "made")
     r.expect("SAY Album created.", "said")
     r.key("Escape", "Escape")
+    # The albums there are can be listed, opened, and deleted.
+    to_stories(r)
+    r.button("My albums...")
+    r.both("TITLE My albums", "FOCUS list item|Winter", "the album is in the list")
+    r.requested("getChatStoryAlbums", lambda q: q["chat_id"] == ME, "asked for")
+    r.key("Return")
+    r.both("TITLE Winter", "FOCUS list item|Photo:", "Enter: what is in it")
+    r.requested("getStoryAlbumStories", lambda q: q["chat_id"] == ME, "asked for its stories")
+    r.key("Escape")
+    r.choose("Delete...")
+    r.sure("Delete")
+    r.requested("deleteStoryAlbum", lambda q: q["chat_id"] == ME, "deleted")
+    r.expect("SAY Album deleted.", "said")
+    r.expect("SAY No albums here.", "none is left: said")
+    r.key("Escape")
 
 
 def limits(r):

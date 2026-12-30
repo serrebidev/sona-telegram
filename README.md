@@ -220,6 +220,10 @@ can see that.
   somebody else's as yours, and says whose it was. Of your own you
   can see who has seen them, change the words and who sees them, keep
   them on your profile, put a kept one into a new album, and delete them.
+  My albums lists the albums on your profile: Enter opens one, and one
+  can be deleted there, which leaves its stories. A video is sent as it
+  is, with a place recorded in it if it has one; a photo is made anew
+  for the story, without one.
 - Stories you don't want to see can be hidden, in the menu of the chat.
   Settings, Notifications and sounds, New stories of people: be told of
   each new one, or not. It is off, as in Telegram's own programs.

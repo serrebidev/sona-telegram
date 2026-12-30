@@ -223,14 +223,16 @@ class Videos(unittest.TestCase):
         self.assertIn("square", w.announce.call_args.args[0])
 
     def test_repeated(self):
-        """With the largest picture, or the whole video, that Telegram has."""
+        """From the copy of the file that was downloaded: posting uploads
+        it anew, so a file by its number alone would not do."""
         from sona_telegram.stories import again
         photo = {"@type": "storyContentPhoto", "photo": {"sizes": [
             {"width": 40, "height": 30, "photo": {"id": 9}}, {"width": 400, "height": 300, "photo": {"id": 8}}]}}
-        self.assertEqual(again(photo)["photo"], {"@type": "inputFileId", "id": 8})
+        self.assertEqual(again(photo, "here.jpg")["photo"], {"@type": "inputFileLocal", "path": "here.jpg"})
         video = {"@type": "storyContentVideo", "video": {"duration": 7.5, "is_animation": True, "video": {"id": 3}}}
-        got = again(video)
-        self.assertEqual((got["video"]["id"], got["duration"], got["is_animation"]), (3, 7.5, True))
+        got = again(video, "here.mp4")
+        self.assertEqual((got["video"], got["duration"], got["is_animation"]),
+                         ({"@type": "inputFileLocal", "path": "here.mp4"}, 7.5, True))
 
 
 if __name__ == "__main__":

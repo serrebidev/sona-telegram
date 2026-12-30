@@ -52,17 +52,18 @@ def has_sound(story):
     return content.get("@type") == "storyContentVideo" and not (content.get("video") or {}).get("is_animation")
 
 
-def again(content):
-    """The InputStoryContent that repeats a StoryContent, with the file
-    that Telegram has."""
+def again(content, path):
+    """The InputStoryContent that repeats a StoryContent, from the copy
+    of its file that is on this computer: Telegram uploads the file
+    anew when a story is posted, so the number of a file it has would
+    not do when that file was never downloaded."""
     if content.get("@type") == "storyContentVideo":
         video = content["video"]
-        return {"@type": "inputStoryContentVideo", "video": {"@type": "inputFileId", "id": video["video"]["id"]},
+        return {"@type": "inputStoryContentVideo", "video": {"@type": "inputFileLocal", "path": path},
                 "added_sticker_file_ids": [], "duration": video.get("duration", 0.0),
                 "cover_frame_timestamp": video.get("cover_frame_timestamp", 0.0),
                 "is_animation": video.get("is_animation", False)}
-    largest = max(content["photo"]["sizes"], key=lambda size: size["width"] * size["height"])
-    return {"@type": "inputStoryContentPhoto", "photo": {"@type": "inputFileId", "id": largest["photo"]["id"]},
+    return {"@type": "inputStoryContentPhoto", "photo": {"@type": "inputFileLocal", "path": path},
             "added_sticker_file_ids": []}
 
 
@@ -101,6 +102,8 @@ class Stories:
     def my_story_buttons(self, box):
         """The ways to what you posted: here, and in My profile."""
         self.add_button(box, "Stories on my profile", lambda: self.open_kept_stories(self.model.me))
+        self.add_button(box, "My albums...", lambda: self.open_story_albums(self.model.me),
+                        "The albums on your profile.")
         self.add_button(box, "My old stories", lambda: self.open_kept_stories(self.model.me, archive=True),
                         "Your past stories. Only you can see this list.")
 
@@ -424,7 +427,8 @@ class Stories:
             s.get("can_be_forwarded") and ("Send it to somebody...", lambda: self.forward_story(s)),
             not mine and (video or photo) and s.get("can_be_forwarded") and (
                 "Repost...", lambda: self.repost_story(s)),
-            mine and kept and ("New album with this story...", lambda: self.album_with_story(s)),
+            mine and kept and s.get("can_be_added_to_album") and (
+                "New album with this story...", lambda: self.album_with_story(s)),
             public and s.get("can_be_forwarded") and ("Copy its link", lambda: self.copy_story_link(s, public)),
             # As in Telegram's own programs: others' only for Premium members.
             (video or photo) and (mine or m.options.get("is_premium") and s.get("can_be_forwarded")) and (
@@ -697,10 +701,14 @@ class Stories:
         self.ask({"@type": "canPostStory", "chat_id": chat_id}, may)
 
     def repost_story(self, s):
-        """Somebody else's story, as one of yours that says whose it was."""
-        content = again(s.get("content") or {})
-        self.story_form("Repost the story", "_Post", [self.model.me], lambda chat_id, got, privacy: self.post_story(
-            chat_id, lambda: content, got, privacy, (s["poster_chat_id"], s["id"])))
+        """Somebody else's story, as one of yours that says whose it was.
+        Its file is downloaded first: posting uploads it anew."""
+        def then(path, _name):
+            content = again(s.get("content") or {}, path)
+            self.story_form("Repost the story", "_Post", [self.model.me],
+                            lambda chat_id, got, privacy: self.post_story(
+                                chat_id, lambda: content, got, privacy, (s["poster_chat_id"], s["id"])))
+        self.with_file(as_message(s), then)
 
     def album_with_story(self, s):
         """A new album on your profile, with this story in it."""
@@ -710,6 +718,52 @@ class Stories:
         if got is not None:
             self.ask({"@type": "createStoryAlbum", "story_poster_chat_id": s["poster_chat_id"],
                       "name": got["name"].strip(), "story_ids": [s["id"]]}, done="Album created.")
+
+    def open_story_albums(self, chat_id):
+        """The albums on your profile: what is in one, and taking one
+        away. The stories of a deleted album stay."""
+        def got(result):
+            albums = {a["id"]: a for a in result.get("albums") or []}
+            if not albums:
+                self.announce("There are no albums on your profile.")
+                return
+
+            def fill(box):
+                lst = PageList(self, "My albums", [(i, a["name"]) for i, a in albums.items()],
+                               open_row=lambda k: self.open_story_album(chat_id, albums[k]),
+                               entries=lambda k: self.story_album_entries(chat_id, albums[k], lst),
+                               buttons=(("Open", lambda k: self.open_story_album(chat_id, albums[k]), "Enter"),),
+                               empty="No albums here.")
+                box.pack_start(lst, True, True, 0)
+            self.open_page("My albums", fill)
+        self.ask({"@type": "getChatStoryAlbums", "chat_id": chat_id}, got)
+
+    def story_album_entries(self, chat_id, album, lst):
+        return [("Open", lambda: self.open_story_album(chat_id, album), "Enter"), None,
+                ("Delete...", lambda: self.delete_story_album(chat_id, album, lst))]
+
+    def open_story_album(self, chat_id, album):
+        """The stories of one album, a row each, as on the profile."""
+        def got(result):
+            found = result.get("stories") or []
+            if found:
+                self.stories_page(album["name"], chat_id, found, 0)
+            else:
+                self.announce("There is nothing in this album.")
+        self.ask({"@type": "getStoryAlbumStories", "chat_id": chat_id, "story_album_id": album["id"],
+                  "offset": 0, "limit": PAGE}, got)
+
+    def delete_story_album(self, chat_id, album, lst):
+        if self.question("Delete the album %s?" % album["name"],
+                         "Its stories stay on your profile. This can't be undone.", (("_Delete", 1),)):
+            def gone(result):
+                if result.get("@type") == "error":
+                    self.announce("Not deleted. " + wording.error_words(result))
+                else:
+                    lst.take(album["id"])
+                    self.announce("Album deleted.")
+            self.app.client.request({"@type": "deleteStoryAlbum", "chat_id": chat_id,
+                                     "story_album_id": album["id"]}, gone)
 
     # ----- what comes from Telegram -----
     def stories_clear(self):

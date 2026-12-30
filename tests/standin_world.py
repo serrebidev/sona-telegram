@@ -484,7 +484,8 @@ def messages():
 
 
 OWN_STORY = {"can_be_deleted": True, "can_be_edited": True, "can_set_privacy_settings": True,
-             "can_toggle_is_posted_to_chat_page": True, "can_get_interactions": True, "can_be_replied": False}
+             "can_toggle_is_posted_to_chat_page": True, "can_get_interactions": True, "can_be_replied": False,
+             "can_be_added_to_album": True}
 
 
 def story(number, chat_id, content, minutes_ago, caption=None, **more):
