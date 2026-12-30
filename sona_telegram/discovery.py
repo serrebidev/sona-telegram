@@ -74,7 +74,7 @@ class Discovery:
         while you go down the list."""
         saved = request["@type"] == "searchSavedMessages"
         cursor, following = ("from_message_id", "next_from_message_id") if saved else ("offset", "next_offset")
-        query, found, now = dict(request, limit=50), [], {"list": None, "busy": False, "end": False}
+        query, found, now = dict(request, limit=50), [], {"list": None, "busy": False, "end": False, "over": ""}
 
         def go(key):
             self.open_chat(key[0], target=key[1])
@@ -83,7 +83,11 @@ class Discovery:
             now["list"] = PageList(self, "Messages" if saved else "Posts", found, open_row=go,
                                    buttons=(("Open", go, "Enter"),), empty="Searching.", more=load)
             box.pack_start(now["list"], True, True, 0)
-            if not found:
+            if now["over"]:
+                # The search is over: a page built again (Settings was
+                # over it, say) shows its answer, not "Searching.".
+                now["list"].placeholder.set_text(now["over"])
+            elif not found:
                 load()
 
         def load():
@@ -101,7 +105,7 @@ class Discovery:
                 wrong = wording.error_words(result)
             elif result.get("are_limits_exceeded"):
                 now["end"] = True
-                wrong = "Your free searches for today are used up. No Stars were spent."
+                now["over"] = wrong = "Your free searches for today are used up. No Stars were spent."
             if wrong:
                 view.placeholder.set_text(wrong)
                 self.announce(wrong)
@@ -121,8 +125,9 @@ class Discovery:
             if len(found) == before and not now["end"]:
                 load()                      # TDLib may give none at a time, and still have more
             elif not found:
-                view.placeholder.set_text("No matches.")
-                self.announce("No matches.")
+                now["over"] = "No matches."
+                view.placeholder.set_text(now["over"])
+                self.announce(now["over"])
         self.open_page(title, fill)
 
     def channel_messages(self, channel):
@@ -178,6 +183,10 @@ class Discovery:
     def came_direct(self, chat_id, tid):
         if self.current_chat == chat_id and self.model.open_topic:
             self.update_header()
+            if (self.model.open_topic or {}).get("direct_messages_chat_topic_id") == tid:
+                # They read your messages in the conversation that is
+                # open: its rows say "Seen" now, not only the header.
+                self.refresh_all()
         shown, view = self.inbox
         if shown != chat_id or view.get_parent() is None:
             return

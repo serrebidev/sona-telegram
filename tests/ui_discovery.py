@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import driver  # noqa: E402
 from standin_discovery import INBOX, direct  # noqa: E402
-from standin_world import ALICE, BOB, M, NEWS, TALK  # noqa: E402
+from standin_world import ALICE, BOB, M, NEWS, TALK, msg, plain, user_id  # noqa: E402
 
 
 def inbox(r):
@@ -34,6 +34,19 @@ def inbox(r):
     r.type("In May")
     r.key("Return")
     r.requested("sendMessage", lambda q: q["chat_id"] == INBOX and q["topic_id"] == direct(BOB), "the answer goes to Bob")
+    r.key("alt+d")
+    r.press_to("Down", "list item|You: In May", what="back at your answer")
+    if "Not seen" not in r.last_focus():
+        driver.fail("your answer does not say Not seen: " + r.last_focus())
+    print("ok: your answer says Not seen")
+    r.inject({"@type": "updateDirectMessagesChatTopic", "topic": {
+        "@type": "directMessagesChatTopic", "chat_id": INBOX, "id": BOB,
+        "sender_id": user_id(BOB), "order": str(M(700)), "unread_count": 0,
+        "is_marked_as_unread": False, "last_read_inbox_message_id": M(700),
+        "last_read_outbox_message_id": M(950),
+        "last_message": msg(M(700), INBOX, BOB, plain("When is the next issue?"), 90, topic_id=direct(BOB))}})
+    r.wait_for(lambda: r.key("Up", "Down") or ("In May" in r.last_focus() and "Seen" in r.last_focus()),
+               "Bob has seen your answer: its row says Seen")
     r.new(INBOX, 950, "And the one after?", BOB, topic_id=direct(BOB))
     r.expect("SAY Bob Example: And the one after?", "what he says to it is read out")
     r.key("Escape")

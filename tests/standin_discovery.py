@@ -26,6 +26,7 @@ class Discovery:
             msg(M(701), INBOX, ALICE, world.plain("I liked the last one."), 60, topic_id=direct(ALICE)),
             msg(M(702), INBOX, ALICE, world.plain("More of that!"), 50, topic_id=direct(ALICE))]
         self.direct_read = {BOB: M(700), ALICE: 0}      # who wrote: how far you read it
+        self.direct_seen = {BOB: 0, ALICE: 0}           # who wrote: how far they read yours
         self.direct_marked = {BOB}
         self.direct_told = False
         self.tag_label = ""
@@ -39,7 +40,8 @@ class Discovery:
         return {"@type": "directMessagesChatTopic", "chat_id": INBOX, "id": number, "sender_id": user_id(number),
                 "order": str(there[-1]["id"]), "is_marked_as_unread": number in self.direct_marked,
                 "unread_count": len([m for m in there if m["id"] > self.direct_read[number] and not m["is_outgoing"]]),
-                "last_read_inbox_message_id": self.direct_read[number], "last_message": there[-1]}
+                "last_read_inbox_message_id": self.direct_read[number],
+                "last_read_outbox_message_id": self.direct_seen[number], "last_message": there[-1]}
 
     def do_loadDirectMessagesChatTopics(self, q):
         if self.direct_told:

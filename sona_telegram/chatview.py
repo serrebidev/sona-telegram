@@ -285,6 +285,10 @@ class ChatView:
                     direct = message.get("topic_id") or {}
                     if turn == self.turn and direct.get("direct_messages_chat_topic_id"):
                         self.open_chat(chat_id, target=target, topic=direct)
+                    elif turn == self.turn and message.get("@type") == "error":
+                        self.announce(wording.error_words(message))
+                    elif turn == self.turn:
+                        self.announce("That message is not in a conversation.")
                 turn = self.turn
                 self.ask({"@type": "getMessage", "chat_id": chat_id, "message_id": target}, found)
             else:
