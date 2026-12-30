@@ -26,7 +26,7 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gio, GLib, Gtk  # noqa: E402
 
-from . import __version__, config, links, notices, td  # noqa: E402
+from . import __version__, config, links, notices, td, widgets  # noqa: E402
 from .account import Account  # noqa: E402
 from .audio import Player, Recorder  # noqa: E402
 from .calls import Calls  # noqa: E402
@@ -80,6 +80,7 @@ class App(Gtk.Application):
 
     def do_startup(self):
         Gtk.Application.do_startup(self)
+        widgets.answer_soon()
         self.settings = config.Settings()
         self.downloads = config.Downloads()
         self.player = Player()
