@@ -12,7 +12,7 @@
 # The file then sits in the Nix store, which every account on the
 # computer can read. That is how every Telegram program ships its ID.
 { lib, stdenvNoCC, makeWrapper, wrapGAppsHook3, gobject-introspection, gtk3, tesseract
-, webp-pixbuf-loader
+, gnome, librsvg, webp-pixbuf-loader
 , gsettings-desktop-schemas, adwaita-icon-theme, hicolor-icon-theme
 , shared-mime-info, python3, tdlib, gst_all_1, libnice, xdg-utils, speechd
 , src, version ? "2.5.0", apiFile ? null }:
@@ -22,6 +22,12 @@ let
   # Plain tesseract brings every language, about 1 GB; the reading is
   # done with English, as in Sona's Cthulhu.
   tesseractEng = tesseract.override { enableLanguages = [ "eng" ]; };
+  # Still stickers are WebP, and the icons of the buttons SVG. A program
+  # gets one list of picture loaders, so both must be in it: with
+  # webp-pixbuf-loader only in buildInputs, WebP did not open.
+  pictureLoaders = gnome._gdkPixbufCacheBuilder_DO_NOT_USE {
+    extraLoaders = [ librsvg webp-pixbuf-loader ];
+  };
 in
 stdenvNoCC.mkDerivation {
   pname = "sona-telegram";
@@ -29,9 +35,7 @@ stdenvNoCC.mkDerivation {
 
   nativeBuildInputs = [ makeWrapper wrapGAppsHook3 gobject-introspection python ];
   # gst-plugins-bad and libnice are for calls.
-  # webp-pixbuf-loader: the picture loaders have no WebP without it,
-  # and still stickers are WebP.
-  buildInputs = [ gtk3 gsettings-desktop-schemas libnice webp-pixbuf-loader ]
+  buildInputs = [ gtk3 gsettings-desktop-schemas libnice ]
     ++ (with gst_all_1; [ gstreamer gst-plugins-base gst-plugins-good gst-plugins-bad gst-libav ]);
   dontBuild = true;
   dontWrapGApps = true;
@@ -59,6 +63,8 @@ stdenvNoCC.mkDerivation {
     install -Dm644 data/sona-telegram.svg $out/share/icons/hicolor/scalable/apps/sona-telegram.svg
     install -Dm644 LICENSE $out/share/licenses/sona-telegram/LICENSE
     install -Dm644 README.md $out/share/doc/sona-telegram/README.md
+    # (wrapGAppsHook3 puts it in the start script.)
+    export GDK_PIXBUF_MODULE_FILE=${pictureLoaders}
     runHook postInstall
   '';
 
