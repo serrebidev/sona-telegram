@@ -197,6 +197,7 @@ class Login:
         self.forgot_button.connect("clicked", lambda *_: self.forgot_password())
         self.qr_button = Gtk.Button.new_with_mnemonic("Log in with _QR code")
         self.qr_button.connect("clicked", lambda *_: self.start_qr_login())
+        self.qr_button.set_no_show_all(True)
         self.login_back = Gtk.Button.new_with_mnemonic("_Back")
         self.login_back.set_tooltip_text("Escape.")
         self.login_back.connect("clicked", lambda *_: self.key_stop_adding())
