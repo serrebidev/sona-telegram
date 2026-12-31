@@ -81,7 +81,28 @@ def by_email(r):
     r.on("text|Phone number", "still at the phone number")
     state("authorizationStateWaitOtherDeviceConfirmation", link="tg://login?token=1")
     r.expect("SAY Telegram asks you to confirm this login on another device.", "on another device")
+    r.expect("FOCUS button|Copy link", "the link is available by keyboard")
     state("authorizationStateWaitPhoneNumber")
+    r.expect("FOCUS text|Phone number", "the phone number again")
+
+
+def by_qr(r):
+    """With a phone where you are logged in; and back to the phone number."""
+    r.tab_to("button|Log in with QR code")
+    r.key("space")
+    r.requested("requestQrCodeAuthentication", lambda q: q["other_user_ids"] == [], "a QR code is asked for")
+    r.expect("SAY Telegram asks you to confirm this login on another device.", "what to do is said")
+    r.expect("FOCUS button|Copy link", "the link is available by keyboard")
+    r.key("space")
+    r.expect("SAY Login link copied.", "the link is copied")
+    r.never("token=standin", 0.3)
+    r.inject({"@type": "updateAuthorizationState", "authorization_state": {
+        "@type": "authorizationStateWaitOtherDeviceConfirmation", "link": "tg://login?token=second"}})
+    r.never("SAY Telegram asks", 0.5)
+    r.on("button|Copy link", "a new code comes quietly, and the keyboard stays")
+    r.tab_order(["button|Use a phone number"])
+    r.key("space")
+    r.requested("destroy", lambda q: True, "TDLib starts anew")
     r.expect("FOCUS text|Phone number", "the phone number again")
 
 
@@ -228,7 +249,7 @@ def run(r):
     r.setup()
     r.app = r.program()
     r.focus()
-    driver.through(r, first_start, by_email, log_in, closed, in_background, log_out, forgot, from_elsewhere, nobody)
+    driver.through(r, first_start, by_email, by_qr, log_in, closed, in_background, log_out, forgot, from_elsewhere, nobody)
 
 
 if __name__ == "__main__":

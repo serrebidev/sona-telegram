@@ -14,7 +14,7 @@
 { lib, stdenvNoCC, makeWrapper, wrapGAppsHook3, gobject-introspection, gtk3, tesseract
 , gnome, librsvg, webp-pixbuf-loader
 , gsettings-desktop-schemas, adwaita-icon-theme, hicolor-icon-theme
-, shared-mime-info, python3, tdlib, gst_all_1, libnice, xdg-utils, speechd
+, shared-mime-info, python3, tdlib, gst_all_1, libnice, xdg-utils, speechd, qrencode
 , src, version ? "2.5.0", apiFile ? null }:
 
 let
@@ -77,7 +77,7 @@ stdenvNoCC.mkDerivation {
       --suffix PATH : ${lib.makeBinPath [ tesseractEng ]} \
       --prefix PYTHONPATH : "$out/share/sona-telegram" \
       --set-default SONA_TELEGRAM_TDJSON ${tdlib}/lib/libtdjson.so \
-      --suffix PATH : ${lib.makeBinPath [ xdg-utils speechd ]} \
+      --suffix PATH : ${lib.makeBinPath [ xdg-utils speechd qrencode ]} \
       --suffix XDG_DATA_DIRS : ${lib.makeSearchPath "share" [ adwaita-icon-theme hicolor-icon-theme shared-mime-info ]}
   '';
 

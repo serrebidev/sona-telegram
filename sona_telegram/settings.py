@@ -407,6 +407,8 @@ class SettingsPages:
             self.add_button(box, "Two-step password", self.two_step, "Required with your login code.")
             self.add_button(box, "Passcode of this window", self.passcode_page,
                             "Locks access to chats.")
+            self.add_button(box, "Passkeys", self.passkeys_page,
+                            "Passkeys that can log in to your Telegram account.")
             self.add_button(box, "Websites you are logged in to with Telegram", self.websites)
             self.add_button(box, "New chats delete their messages...", self.default_delete)
             if got["ttl"].get("days"):
@@ -617,6 +619,34 @@ class SettingsPages:
             self.ask({"@type": "checkRecoveryEmailAddressCode", "code": got["code"].strip()}, self.password_saved)
         else:
             self.announce("It does not count yet. " + self.waits_for_code(state))
+
+    # ----- passkeys -----
+    def passkeys_page(self):
+        def show(result):
+            lists = []
+            names = {p["id"]: p.get("name") or "Passkey" for p in result.get("passkeys") or []}
+
+            def remove(number):
+                which = names[number]
+                mine = next(p for p in result.get("passkeys") or [] if p["id"] == number)
+                if not mine.get("name"):
+                    # Two without a name sound the same; the day tells them apart.
+                    which += ", added " + wording.time_words(mine.get("addition_date"))
+                if self.question("Remove the passkey %s?" % which,
+                                 "Nobody can log in to your account with it any more.", (("_Remove", 1),)):
+                    self.ask({"@type": "removeLoginPasskey", "passkey_id": number},
+                             lambda _r: lists[0].take(number), done="Passkey removed.")
+
+            def fill(box):
+                lists[:] = [PageList(self, "Passkeys", [(p["id"], ", ".join(x for x in (
+                    names[p["id"]], "added " + wording.time_words(p.get("addition_date")),
+                    "last used " + wording.time_words(p["last_usage_date"]) if p.get("last_usage_date")
+                    else "never used") if x)) for p in result.get("passkeys") or []], open_row=remove,
+                    buttons=(("Remove...", remove, "Enter"),),
+                    empty="Your account has no passkeys. Add one with the Telegram app on a phone.")]
+                box.pack_start(lists[0], True, True, 0)
+            self.open_page("Passkeys", fill)
+        self.ask({"@type": "getLoginPasskeys"}, show)
 
     # ----- the passcode of this window -----
     def passcode_page(self):

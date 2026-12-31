@@ -209,11 +209,18 @@ class Standin(Chats, Messages, People, Stories, Calls, VoiceChats, Account, Disc
         self.stories, self.active = {}, {}
 
     def do_setAuthenticationPhoneNumber(self, q):
+        if self.state == "authorizationStateWaitOtherDeviceConfirmation":
+            raise TdError(400, "Call to setAuthenticationPhoneNumber unexpected")
         if "".join(ch for ch in q.get("phone_number", "") if ch.isdigit()) != self.phone:
             raise TdError(400, "PHONE_NUMBER_INVALID")
         self.auth("authorizationStateWaitCode", code_info={
             "@type": "authenticationCodeInfo", "phone_number": "+" + self.phone,
             "type": {"@type": "authenticationCodeTypeSms", "length": 5}, "timeout": 60})
+
+    def do_requestQrCodeAuthentication(self, q):
+        if self.state != "authorizationStateWaitPhoneNumber":
+            raise TdError(400, "Unexpected call")
+        self.auth("authorizationStateWaitOtherDeviceConfirmation", link="tg://login?token=standin")
 
     def do_resendAuthenticationCode(self, q):
         self.auth("authorizationStateWaitCode", code_info={

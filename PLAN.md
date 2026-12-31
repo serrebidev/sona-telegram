@@ -283,6 +283,6 @@ the window: these open in the browser or need Telegram's own app.
   reads the parts, voicestream.py fetches and plays them. Tested with parts
   made here (tests/standin_stream.py). Left out: pictures.
 - From Unigram, and not here: recording video messages, drawing on photos,
-  making stickers, themes and other looks, QR code login, pictures in
-  voice chats, group calls without a group, gifts and paid things, mini
+  making stickers, themes and other looks, making a passkey and logging
+  in with one, pictures in voice chats, group calls without a group, gifts and paid things, mini
   apps, topics of a bot's chat, business tools.

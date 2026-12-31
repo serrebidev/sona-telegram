@@ -111,6 +111,12 @@ Each is a box of its own, with its name read out. A mistake is said in
 plain words. A code can also be sent again, and a new password can be
 made with a code from your recovery email.
 
+Log in with QR code shows a code to scan with the Telegram app on a phone
+where you are logged in: Settings, Devices, Link Desktop Device. The code
+changes by itself now and then. The picture needs qrencode: without it no
+code can be shown, and the phone apps cannot log in from the address in
+the code, only from the picture.
+
 
 Several accounts
 ----------------
@@ -461,8 +467,8 @@ Settings
 Control+comma. Your profile; your accounts; reading and playing (what is
 read by itself, how messages say who sent them, the speed of voice
 messages, the language to translate to); notifications; calls and voice
-chats; privacy, blocked people, the two-step password, a passcode for
-this window; storage, downloads and proxies; chat folders; your devices;
+chats; privacy, blocked people, the two-step password, passkeys, a
+passcode for this window; storage, downloads and proxies; chat folders; your devices;
 stickers; and the keys.
 
 
