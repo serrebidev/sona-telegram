@@ -6,6 +6,7 @@
 #
 # Copyright (C) 2026 Chase and the Sona team. GPL-3.0-or-later.
 
+import threading
 import time
 
 import gi
@@ -13,7 +14,7 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk  # noqa: E402
 
-from . import config, emoji, entities, keys, languages, menus, notices, wording  # noqa: E402
+from . import config, emoji, entities, keys, languages, menus, notices, ocr, wording  # noqa: E402
 from .model import attachment, editable  # noqa: E402
 from .shared import can_play, has_picture  # noqa: E402
 from .widgets import button, pressed_at, read_only_text  # noqa: E402
@@ -26,6 +27,8 @@ MOST_VOTERS = 200   # and so many names of them are enough
 
 class Actions:
     """What can be done with a message (a part of window.Window)."""
+
+    reading_picture = False     # Tesseract is at work
 
     # ----- what is allowed -----
     def want_properties(self, message_id, then=None):
@@ -231,6 +234,8 @@ class Actions:
                                   else ("Open", lambda: self.open_attachment(m), "Space")),
             attachment(m)[0] and m.get("can_be_saved", True) and ("Save", self.key_save, keys.shortcut("save")),
             can.get("can_recognize_speech") and ("Write down what it says", lambda: self.to_words(m)),
+            ocr.has_words(m) and (
+                "Read the words in the picture", lambda: self.read_picture(m), keys.shortcut("read_picture")),
             kind == "messageAnimation" and ("Add to your GIFs", lambda: self.keep_gif(m)),
             kind == "messageSticker" and ("Add to your favorite stickers", lambda: self.keep_sticker(m)),
             kind == "messageSticker" and str((content.get("sticker") or {}).get("set_id", "0")) != "0" and (
@@ -367,6 +372,60 @@ class Actions:
             else:
                 self.announce("Original message unavailable.")
         self.app.client.request({"@type": "getRepliedMessage", "chat_id": m["chat_id"], "message_id": m["id"]}, answer)
+
+    def key_read_picture(self):
+        m = self.need_message()
+        if m is not None:
+            self.read_picture(m)
+
+    def read_picture(self, m):
+        """The words in a picture, in a window of their own."""
+        if not ocr.has_words(m):
+            self.announce("This message is no picture.")
+            return
+        if not ocr.program():
+            self.announce(ocr.MISSING)
+            return
+        f, name = attachment(m)
+        if f is None and (m.get("content") or {}).get("@type") == "messageSticker":
+            # A sticker's file is not one of the program's attachments.
+            f = (m["content"].get("sticker") or {}).get("sticker")
+            name = "sticker-%s.webp" % m.get("id", 0)
+        size = (f or {}).get("size") or (f or {}).get("expected_size") or 0
+        if size > ocr.BIGGEST:
+            self.announce("This picture is too large to read: %s." % wording.size_words(size))
+            return
+        if self.reading_picture or ((f or {}).get("local") or {}).get("is_downloading_active"):
+            self.announce("Still reading the last picture.")
+            return
+        account = self.app.account
+
+        def got(path, _name):
+            self.reading_picture = True
+            self.announce("Reading the picture.")
+
+            def work():
+                try:
+                    words, wrong = ocr.read(path)
+                except Exception:       # whatever it was: say so, and let go of the flag
+                    words, wrong = "", "Reading the picture went wrong."
+                GLib.idle_add(lambda: self.app.when_free(lambda: finish(words, wrong)) and False)
+            threading.Thread(target=work, daemon=True).start()
+
+        def finish(words, wrong):
+            self.reading_picture = False
+            if account is not self.app.account or self.app.closed_to_others():
+                return
+            if wrong:
+                self.announce(wrong)
+                return
+            if words:
+                if m.get("self_destruct_type"):
+                    self.was_opened(m)          # you know what is in it now
+                self.text_dialog("Words in the picture", words)
+            else:
+                self.announce("No words found in the picture.")
+        self.with_file(m, got, given=(f, name))
 
     def key_text_window(self):
         m = self.need_message()

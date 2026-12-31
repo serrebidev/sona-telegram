@@ -202,10 +202,11 @@ class Playing:
             self.announce(wording.duration_words(self.app.player.jump(by)))
 
     # ----- the file of a message -----
-    def with_file(self, m, then, stays=False):
+    def with_file(self, m, then, stays=False, given=None):
         """then(path, name) when the file is here. stays: also when you have
-        gone to another of your accounts meanwhile."""
-        f, name = attachment(m)
+        gone to another of your accounts meanwhile. given: the (file, name)
+        to use, for a file that is not one of the message's attachments."""
+        f, name = given if given is not None else attachment(m)
         if not f:
             self.announce("This message has no attachment.")
             return
