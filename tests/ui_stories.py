@@ -512,8 +512,8 @@ def again(r):
     r.choose("Delete...")
     r.sure("Delete")
     r.requested("deleteStoryAlbum", lambda q: q["chat_id"] == ME, "deleted")
-    r.expect("SAY Album deleted.", "said")
     r.expect("SAY No albums here.", "none is left: said")
+    r.expect("SAY Album deleted.", "said")
     r.key("Escape")
 
 
