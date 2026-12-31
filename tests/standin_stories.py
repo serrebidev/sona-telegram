@@ -18,6 +18,9 @@ class Stories:
         self.channels_to_post = [NEWS]          # that you may post some for
         self.close_friends = []
         self.post_fails = ""                    # why a story is not posted
+        self.albums = {}                        # chat: [storyAlbum]
+        self.album_stories = {}                 # (chat, album): [story numbers]
+        self.next_album = 0
         for there in self.stories.values():
             for s in there:
                 s.pop("old", None)
@@ -139,13 +142,25 @@ class Stories:
 
     def do_postStory(self, q):
         chat_id = q["chat_id"]
-        f, _name = self.file_of(q["content"]["photo"])
+        video, again = q["content"].get("video"), q.get("from_story_full_id")
+        given = video or q["content"]["photo"]
+        if (given or {}).get("@type") == "inputFileId" and given.get("id") not in self.downloaded_files:
+            # Posting uploads the file anew: one that was never downloaded
+            # is not here to send, as with Telegram itself.
+            raise self.error(400, "File is not downloaded")
+        f, _name = self.file_of(given)
         there = self.stories.setdefault(chat_id, [])
         number = 1 + max([s["id"] for s in there], default=0)
-        self.check_story_photo(f["local"]["path"])
-        s = world.story(number, chat_id, {"@type": "storyContentPhoto", "photo": {
-            "@type": "photo", "sizes": [{"@type": "photoSize", "type": "y", "width": 1080, "height": 1920,
-                                         "photo": f}]}}, 0, q.get("caption"),
+        if again:
+            self.story({"story_poster_chat_id": again["poster_chat_id"], "story_id": again["story_id"]})
+        elif not video:
+            self.check_story_photo(f["local"]["path"])
+        s = world.story(number, chat_id, {"@type": "storyContentVideo", "video": {
+            "@type": "storyVideo", "duration": q["content"]["duration"], "width": 720, "height": 1280,
+            "is_animation": q["content"]["is_animation"], "video": f}} if video else {
+                "@type": "storyContentPhoto", "photo": {"@type": "photo", "sizes": [
+                    {"@type": "photoSize", "type": "y", "width": 1080, "height": 1920, "photo": f}]}},
+                        0, q.get("caption"),
                         privacy_settings=q["privacy_settings"], is_posted_to_chat_page=q["is_posted_to_chat_page"],
                         can_be_forwarded=not q["protect_content"], **world.OWN_STORY)
         # On its way it has a number of its own, and is among the others.
@@ -167,6 +182,37 @@ class Stories:
         active.remove(temporary["id"])
         self.tell_stories(chat_id)
         return temporary
+
+    def do_createStoryAlbum(self, q):
+        if not 1 <= len(q["name"]) <= 12:
+            raise self.error(400, "ALBUM_NAME_INVALID")
+        for number in q["story_ids"]:
+            self.story({"story_poster_chat_id": q["story_poster_chat_id"], "story_id": number})
+        self.next_album += 1
+        album = {"@type": "storyAlbum", "id": self.next_album, "name": q["name"],
+                 "photo_icon": None, "video_icon": None}
+        chat_id = q["story_poster_chat_id"]
+        self.albums.setdefault(chat_id, []).append(album)
+        self.album_stories[chat_id, album["id"]] = list(q["story_ids"])
+        return album
+
+    def do_getChatStoryAlbums(self, q):
+        return {"@type": "storyAlbums", "albums": self.albums.get(q["chat_id"], [])}
+
+    def do_getStoryAlbumStories(self, q):
+        numbers = self.album_stories.get((q["chat_id"], q["story_album_id"]), [])
+        there = [self.story({"story_poster_chat_id": q["chat_id"], "story_id": n}) for n in numbers]
+        start = q["offset"]
+        return {"@type": "stories", "total_count": len(there), "stories": there[start:start + q["limit"]]}
+
+    def do_deleteStoryAlbum(self, q):
+        chat_id, number = q["chat_id"], q["story_album_id"]
+        there = self.albums.get(chat_id, [])
+        if not any(a["id"] == number for a in there):
+            raise self.error(404, "Not Found")
+        self.albums[chat_id] = [a for a in there if a["id"] != number]
+        self.album_stories.pop((chat_id, number), None)
+        return {"@type": "ok"}
 
     def check_story_photo(self, path):
         """Telegram takes only a photo of just this size."""

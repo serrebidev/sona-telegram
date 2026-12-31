@@ -4,6 +4,7 @@
 #
 # Copyright (C) 2026 Chase and the Sona team. GPL-3.0-or-later.
 
+import math
 import mimetypes
 import os
 import re
@@ -16,6 +17,10 @@ from gi.repository import GdkPixbuf, Gio, GLib  # noqa: E402
 
 PHOTO_SIDE = 2560           # pixels; Telegram makes no photo larger
 STORY = 1080, 1920          # and wants a story to be just this
+STORY_VIDEO = 720, 1280     # or this, when it is a video, of STORY_SECONDS at most
+STORY_SECONDS = 60
+ROUND = 640                 # a video message is no wider than this, and no longer than ROUND_SECONDS
+ROUND_SECONDS = 60
 PHOTOS = ("image/jpeg", "image/png", "image/webp", "image/bmp", "image/tiff", "image/heif", "image/avif")
 ALBUM = 10                  # Telegram takes this many together
 UNKNOWN = "application/octet-stream"
@@ -94,19 +99,32 @@ def story_photo(path, folder, now=None):
 
 
 def about_media(path):
-    """{duration, width, height, title, performer} of a video or music, as
-    far as GStreamer can tell."""
-    out = {"duration": 0, "width": 0, "height": 0, "title": "", "performer": ""}
+    """{duration, exact, width, height, codec, silent, title, performer} of
+    a video or music, as far as GStreamer can tell. exact: the seconds, not
+    rounded. codec: "h264" and the like."""
+    out = {"duration": 0, "exact": 0.0, "width": 0, "height": 0, "codec": "", "silent": False, "title": "",
+           "performer": ""}
     try:
         gi.require_version("Gst", "1.0")
         gi.require_version("GstPbutils", "1.0")
         from gi.repository import Gst, GstPbutils
         Gst.init(None)
         info = GstPbutils.Discoverer.new(5 * Gst.SECOND).discover_uri(GLib.filename_to_uri(os.path.abspath(path), None))
-        out["duration"] = int(round(info.get_duration() / Gst.SECOND))
+        out["exact"] = info.get_duration() / Gst.SECOND
+        out["duration"] = int(round(out["exact"]))
+        out["silent"] = not info.get_audio_streams()
         for stream in info.get_video_streams():
             if not stream.is_image():
                 out["width"], out["height"] = stream.get_width(), stream.get_height()
+                caps = stream.get_caps()
+                out["codec"] = caps.get_structure(0).get_name().rpartition("-")[2] if caps else ""
+                stream_tags = stream.get_tags()
+                if stream_tags is not None:
+                    got, turn = stream_tags.get_string(Gst.TAG_IMAGE_ORIENTATION)
+                    if got and ("rotate-90" in turn or "rotate-270" in turn):
+                        # Stored sideways, but shown upright: it is as
+                        # wide and as tall as it is shown, not as stored.
+                        out["width"], out["height"] = out["height"], out["width"]
                 break
         tags = info.get_tags()
         if tags is None and info.get_audio_streams():
@@ -119,6 +137,30 @@ def about_media(path):
     except (ImportError, ValueError, GLib.Error, AttributeError):
         pass
     return out
+
+
+CODECS = {"h264": "H.264", "h265": "H.265", "vp8": "VP8", "vp9": "VP9", "av1": "AV1"}
+
+
+def wrong_video(path, about, story):
+    """Why Telegram does not take this video as a story, or else as a
+    video message; "" when it does. It changes nothing about a video
+    itself: the program that sends one has to have it right."""
+    if story:
+        codec, longest = "h265", STORY_SECONDS
+        fits = (about["width"], about["height"]) == STORY_VIDEO
+        wants = "A video for a story has to be %d by %d" % STORY_VIDEO
+    else:
+        codec, longest = "h264", ROUND_SECONDS
+        fits = 0 < about["width"] == about["height"] <= ROUND
+        wants = "A video message has to be square, at most %d by %d" % (ROUND, ROUND)
+    if not about["exact"] or not about["width"]:
+        return "This video can't be read."
+    if fits and about["codec"] == codec and about["exact"] <= longest and type_of(path) == "video/mp4":
+        return ""
+    return "%s, MP4 with %s, and at most %d seconds long. This one is %d by %d, %s, %d seconds." % (
+        wants, CODECS[codec], longest, about["width"], about["height"],
+        CODECS.get(about["codec"], about["codec"] or "of an unknown kind"), math.ceil(about["exact"]))
 
 
 def content(path, caption, folder, as_file=False, hidden=False, goes=None):

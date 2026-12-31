@@ -6,6 +6,7 @@ it. One of the window tests: ui_test.py runs them all.
     python3 tests/ui_stories.py tests/standin_td.py [COMMAND]
 """
 
+import json
 import os
 import sys
 import time
@@ -53,7 +54,7 @@ def whose(r):
     r.key("Down")
     r.expect("FOCUS list item|Sona News, 1 story, ", "a channel; you saw its story")
     r.tab_order(["button|Show", "button|New story...", "button|Hidden stories, 1 chat", "button|Stories on my profile",
-                 "button|My old stories", "button|My close friends..."])
+                 "button|My albums...", "button|My old stories", "button|My close friends..."])
     r.key("Escape")
     r.on("list item|Stories, 3 chats", "Escape: back at the row")
 
@@ -405,7 +406,7 @@ def post(r):
     r.key("alt+1", "Home")
     r.choose("New story...")
     r.choose_file(os.path.join(folder, "notes.txt"))
-    r.expect("SAY Photos only. Post videos from your phone.", "a file that is no photo")
+    r.expect("SAY Only a photo or a video can be a story.", "a file that is no photo")
     to_stories(r)
     r.button("New story...")
     r.choose_file(os.path.join(folder, "a.png"))
@@ -456,6 +457,63 @@ def post(r):
                 "for the close friends")
     r.requested("postStory", lambda q: q["privacy_settings"] == {
         "@type": "storyPrivacySettingsSelectedUsers", "user_ids": [ALICE]}, "for the chosen ones")
+    r.key("Escape")
+
+
+def again(r):
+    """Somebody else's, as one of yours; and one of yours in an album."""
+    to_stories(r)
+    r.press_to("Down", "list item|Alice Example", 8)
+    r.key("Return")
+    r.expect("TITLE Stories from Alice Example", "Alice's")
+    r.key("Home")
+    r.choose("Repost...")
+    r.expect("FOCUS text|Words with it", "a window for the rest")
+    r.type("Look")
+    post_it(r)
+    q = r.requested("postStory", lambda q: q["from_story_full_id"], "posted, as hers")
+    if q["from_story_full_id"]["poster_chat_id"] != ALICE or q["chat_id"] != ME or \
+            q["caption"]["text"] != "Look" or "inputFileLocal" not in json.dumps(q["content"]):
+        driver.fail("another story: %s" % q)
+    r.requested("downloadFile", lambda q: q["file_id"] == 911,
+                "its file was downloaded first: posting uploads it anew")
+    r.expect("SAY Your story is there for others now.", "there")
+    r.key("Escape")
+    r.key("Home")
+    r.on("list item|Mine, ", "yours")
+    r.key("Return")
+    r.expect("TITLE My stories", "the list of yours")
+    r.key("Home")
+    r.choose("Keep it on the profile")
+    r.requested("toggleStoryIsPostedToChatPage", lambda q: q["is_posted_to_chat_page"], "one is kept")
+    time.sleep(0.4)
+    r.choose("New album with this story...")
+    r.expect("FOCUS text|Name of the album", "its name")
+    r.type("Winter holidays")
+    r.key("Return")
+    r.expect("SAY The name has to have 1 to 12 letters.", "too long: said")
+    r.press_to("Tab", "text|Name of the album", 4)
+    r.key("ctrl+a")
+    r.type("Winter")
+    r.key("Return")
+    r.requested("createStoryAlbum", lambda q: q["name"] == "Winter" and len(q["story_ids"]) == 1
+                and q["story_poster_chat_id"] == ME, "made")
+    r.expect("SAY Album created.", "said")
+    r.key("Escape", "Escape")
+    # The albums there are can be listed, opened, and deleted.
+    to_stories(r)
+    r.button("My albums...")
+    r.both("TITLE My albums", "FOCUS list item|Winter", "the album is in the list")
+    r.requested("getChatStoryAlbums", lambda q: q["chat_id"] == ME, "asked for")
+    r.key("Return")
+    r.both("TITLE Winter", "FOCUS list item|Photo:", "Enter: what is in it")
+    r.requested("getStoryAlbumStories", lambda q: q["chat_id"] == ME, "asked for its stories")
+    r.key("Escape")
+    r.choose("Delete...")
+    r.sure("Delete")
+    r.requested("deleteStoryAlbum", lambda q: q["chat_id"] == ME, "deleted")
+    r.expect("SAY No albums here.", "none is left: said")
+    r.expect("SAY Album deleted.", "said")
     r.key("Escape")
 
 
@@ -514,7 +572,7 @@ def limits(r):
 def run(r):
     r.open()
     driver.through(r, whose, looking, what_to_do, answering, in_a_chat, slowly, profile, hiding, news, next_ones, mine,
-                   post, limits)
+                   post, again, limits)
 
 
 if __name__ == "__main__":

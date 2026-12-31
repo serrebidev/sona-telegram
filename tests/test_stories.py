@@ -7,6 +7,7 @@ import shutil
 import tempfile
 import time
 import unittest
+from unittest import mock
 
 import helpers  # noqa: F401  (finds the program)
 from sona_telegram import model, wording
@@ -175,6 +176,63 @@ class Pictures(unittest.TestCase):
             corner = pixels[0:3]
             if name != "tall":
                 self.assertLess(corner[0], 60, name + ": black above it")
+
+
+@unittest.skipIf(files is None, "GTK is not here")
+class Videos(unittest.TestCase):
+    """What Telegram takes as a story, and as a video message."""
+
+    def wrong(self, story, mime="video/mp4", **more):
+        about = dict({"width": 720, "height": 1280, "codec": "h265", "exact": 59.9} if story else
+                     {"width": 480, "height": 480, "codec": "h264", "exact": 59.9}, **more)
+        with mock.patch.object(files, "type_of", return_value=mime):
+            return files.wrong_video("clip", about, story)
+
+    def test_right(self):
+        self.assertEqual(self.wrong(True), "")
+        self.assertEqual(self.wrong(False), "")
+        self.assertEqual(self.wrong(False, width=640, height=640, exact=60), "")
+
+    def test_wrong(self):
+        for story, more in ((True, {"width": 1080, "height": 1920}), (True, {"codec": "h264"}), (True, {"exact": 60.2}),
+                            (True, {"mime": "video/quicktime"}), (False, {"width": 641, "height": 641}),
+                            (False, {"width": 640, "height": 360}), (False, {"codec": "h265"})):
+            self.assertIn("This one is", self.wrong(story, **more), more)
+        self.assertIn("61 seconds.", self.wrong(True, exact=60.2))
+        self.assertEqual(self.wrong(True, width=0, height=0, exact=0), "This video can't be read.")
+
+    def test_sent(self):
+        """What goes to Telegram for each."""
+        from sona_telegram import sending
+        from sona_telegram.stories import Stories
+        about = {"duration": 10, "exact": 9.6, "width": 480, "height": 480, "codec": "h264", "silent": True}
+        got = Stories().story_file("clip.mp4", about)
+        self.assertEqual((got["@type"], got["duration"], got["is_animation"]), ("inputStoryContentVideo", 9.6, True))
+        w = sending.Sending()
+        w.choose_files, w.may_write = mock.Mock(return_value=["clip.mp4"]), mock.Mock(return_value=True)
+        w.announce, w.send_content = mock.Mock(), mock.Mock()
+        with mock.patch.object(files, "about_media", return_value=about), \
+                mock.patch.object(files, "type_of", return_value="video/mp4"):
+            w.send_video_message()
+            note = w.send_content.call_args.args[0]["video_note"]
+            self.assertEqual((note["duration"], note["length"]), (10, 480))
+            w.send_content.reset_mock()
+            about["width"] = 640
+            w.send_video_message()
+        w.send_content.assert_not_called()
+        self.assertIn("square", w.announce.call_args.args[0])
+
+    def test_repeated(self):
+        """From the copy of the file that was downloaded: posting uploads
+        it anew, so a file by its number alone would not do."""
+        from sona_telegram.stories import again
+        photo = {"@type": "storyContentPhoto", "photo": {"sizes": [
+            {"width": 40, "height": 30, "photo": {"id": 9}}, {"width": 400, "height": 300, "photo": {"id": 8}}]}}
+        self.assertEqual(again(photo, "here.jpg")["photo"], {"@type": "inputFileLocal", "path": "here.jpg"})
+        video = {"@type": "storyContentVideo", "video": {"duration": 7.5, "is_animation": True, "video": {"id": 3}}}
+        got = again(video, "here.mp4")
+        self.assertEqual((got["video"], got["duration"], got["is_animation"]),
+                         ({"@type": "inputFileLocal", "path": "here.mp4"}, 7.5, True))
 
 
 if __name__ == "__main__":

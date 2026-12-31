@@ -286,3 +286,7 @@ the window: these open in the browser or need Telegram's own app.
   making stickers, themes and other looks, making a passkey and logging
   in with one, pictures in voice chats, group calls without a group, gifts and paid things, mini
   apps, topics of a bot's chat, business tools.
+- Videos as stories, reposting, new albums of stories, and videos sent as
+  video messages: tested with the stand-in, not yet with Telegram's real
+  server. A video is never converted, only refused with the reason, when it
+  is not what TDLib's documentation asks for.

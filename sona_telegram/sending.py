@@ -21,7 +21,8 @@ class Sending:
         secret = m.is_secret(chat_id)
         # Two people have no polls: only you alone, or you and a bot.
         polls = not m.is_private(chat_id) or not secret and (m.is_bot(chat_id) or m.user_of(chat_id) == m.me)
-        return [("Photo or video...", self.send_photo), ("Music...", self.send_music), None,
+        return [("Photo or video...", self.send_photo), ("Music...", self.send_music),
+                ("Video message...", self.send_video_message), None,
                 polls and ("Poll...", self.make_poll),
                 premium and not secret and ("Checklist...", self.make_checklist),
                 ("Contact...", self.send_contact), ("Place...", self.send_place),
@@ -368,3 +369,18 @@ class Sending:
             self.ask({"@type": "getInlineQueryResults", "bot_user_id": (result.get("type") or {}).get("user_id", 0),
                       "chat_id": chat_id, "query": words.strip(), "offset": ""}, found)
         self.ask({"@type": "searchPublicChat", "username": bot}, chat)
+
+    def send_video_message(self):
+        """A video of this computer as a round video message."""
+        path = next(iter(self.choose_files("Send a video message", ("Videos", ["video/mp4"]), many=False)), "")
+        if not path or not self.may_write():
+            return
+        about = files.about_media(path)
+        wrong = files.wrong_video(path, about, False)
+        if wrong:
+            self.announce(wrong)
+            return
+        self.announce("Sending 1 video message.")
+        self.send_content({"@type": "inputMessageVideoNote", "video_note": {
+            "@type": "inputVideoNote", "video_note": {"@type": "inputFileLocal", "path": path}, "thumbnail": None,
+            "duration": about["duration"], "length": about["width"]}, "self_destruct_type": None}, done="")
