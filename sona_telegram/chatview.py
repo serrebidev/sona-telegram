@@ -270,12 +270,29 @@ class ChatView:
                     return
                 if result.get("@type") == "forumTopic":
                     self.model.keep_topic(chat_id, result)
+                elif result.get("@type") == "directMessagesChatTopic":
+                    self.model.on_updateDirectMessagesChatTopic({"topic": result})
                 elif result.get("@type") == "chat":
                     self.model.chats.setdefault(chat_id, result)
                 self.on_trail = on_trail
                 self.open_chat(chat_id, target, topic, focus, result if first["@type"] != "getChat" else None)
                 self.on_trail = False
             self.app.client.request(first, got)
+            return
+        if self.model.direct_inbox_chat(chat_id) and not (topic or {}).get("direct_messages_chat_topic_id"):
+            if target:
+                def found(message):
+                    direct = message.get("topic_id") or {}
+                    if turn == self.turn and direct.get("direct_messages_chat_topic_id"):
+                        self.open_chat(chat_id, target=target, topic=direct)
+                    elif turn == self.turn and message.get("@type") == "error":
+                        self.announce(wording.error_words(message))
+                    elif turn == self.turn:
+                        self.announce("That message is not in a conversation.")
+                turn = self.turn
+                self.ask({"@type": "getMessage", "chat_id": chat_id, "message_id": target}, found)
+            else:
+                self.direct_inbox(chat_id)
             return
         if self.model.is_forum(chat_id) and topic is None and not target:
             c = self.model.chats[chat_id]
@@ -329,6 +346,9 @@ class ChatView:
         if not kept:                # TDLib counts how often it was opened
             self.app.client.request({"@type": "openChat", "chat_id": chat_id})
         self.not_marked(chat_id)
+        if m.open_topic and (m.topic(chat_id) or {}).get("is_marked_as_unread"):
+            self.app.client.request({"@type": "setDirectMessagesChatTopicIsMarkedAsUnread", "chat_id": chat_id,
+                                     "topic_id": topic["direct_messages_chat_topic_id"], "is_marked_as_unread": False})
         self.writing_opened()
         self.update_bars()
         self.load_start(target)
@@ -351,6 +371,10 @@ class ChatView:
         if kind == "messageTopicForum" and "last_read_inbox_message_id" not in self.model.topic_record(
                 chat_id, topic["forum_topic_id"]):
             return {"@type": "getForumTopic", "chat_id": chat_id, "forum_topic_id": topic["forum_topic_id"]}
+        if kind == "messageTopicDirectMessages" and topic["direct_messages_chat_topic_id"] not in (
+                self.model.direct_topics.get(chat_id) or {}):
+            return {"@type": "getDirectMessagesChatTopic", "chat_id": chat_id,
+                    "topic_id": topic["direct_messages_chat_topic_id"]}
         return None
 
     def not_marked(self, chat_id):
@@ -399,6 +423,9 @@ class ChatView:
         topic = self.model.open_topic or {}
         q = {"from_message_id": from_id, "offset": offset, "limit": limit}
         kind = topic.get("@type")
+        if kind == "messageTopicDirectMessages":
+            return dict(q, **{"@type": "getDirectMessagesChatTopicHistory", "chat_id": self.current_chat,
+                              "topic_id": topic["direct_messages_chat_topic_id"]})
         if kind == "messageTopicForum":
             return dict(q, **{"@type": "getForumTopicHistory", "chat_id": self.current_chat,
                               "forum_topic_id": topic["forum_topic_id"]})
@@ -792,6 +819,7 @@ class ChatView:
             return
         self.app.client.request({"@type": "viewMessages", "chat_id": self.current_chat, "message_ids": ids,
                                  "source": {"@type": {
+                                     "messageTopicDirectMessages": "messageSourceDirectMessagesChatTopicHistory",
                                      "messageTopicForum": "messageSourceForumTopicHistory",
                                      "messageTopicThread": "messageSourceMessageThreadHistory"}.get(
                                          (self.model.open_topic or {}).get("@type"), "messageSourceChatHistory")},

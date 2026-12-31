@@ -4,6 +4,7 @@ chats, members, and running a group (standin_td.py)."""
 import time
 
 import standin_world as world
+from standin_discovery import INBOX
 from standin_world import (ALICE, BOB, CAROL, CLUB, DAVE, MEMBER, NEWS, OWNER, TALK, USERS, member, msg, plain, user_id)
 
 MEMBER_PAGE = 25        # at most this many members at a time
@@ -76,6 +77,7 @@ class People:
             self.chats[chat_id]["can_be_deleted_for_all_users"] = True
         return {"@type": "supergroupFullInfo", "description": self.about.get(chat_id, ""),
                 "member_count": g["member_count"], "administrator_count": 2, "can_get_members": True,
+                "direct_messages_chat_id": INBOX if chat_id == NEWS else 0,
                 "linked_chat_id": self.linked.get(chat_id, 0), "slow_mode_delay": self.slow.get(chat_id, 0),
                 "invite_link": first if g["status"] == OWNER else None, "can_get_statistics": chat_id == NEWS,
                 "is_all_history_available": chat_id not in self.hides_old,

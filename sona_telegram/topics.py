@@ -18,6 +18,9 @@ class Topics:
         if kind == "messageTopicForum":
             info = (self.model.topic(self.current_chat) or {}).get("info") or {}
             return info.get("name") or "a topic"
+        if kind == "messageTopicDirectMessages":
+            record = self.model.topic(self.current_chat) or {}
+            return self.model.sender(record["sender_id"]) if record else "Direct messages"
         if kind == "messageTopicSavedMessages":
             return self.saved_name(topic["saved_messages_topic_id"])
         return "Comments"
@@ -41,6 +44,9 @@ class Topics:
             return
         if self.current_chat == self.model.me:
             self.open_saved()
+            return
+        if self.model.direct_inbox_chat(self.current_chat):
+            self.direct_inbox(self.current_chat)
             return
         if not self.model.is_forum(self.current_chat):
             self.announce("This chat has no topics.")

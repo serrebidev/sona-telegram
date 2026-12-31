@@ -127,6 +127,7 @@ class Model:
         self.online = {}         # chat: how many members are online
         self.doing = {}          # chat: {(kind of sender, number): action}
         self.topics = {}         # chat: {topic: forumTopic}
+        self.direct_topics = {}  # channel inbox chat ID, then conversation ID
         self.saved = {}          # Saved Messages by where they are from: savedMessagesTopic
         self.stories = {}        # chat: the stories it has now (chatActiveStories)
         self.options = {}
@@ -210,6 +211,8 @@ class Model:
 
     def topic(self, chat_id):
         """The open topic's record, when a topic of a group is open."""
+        if (self.open_topic or {}).get("@type") == "messageTopicDirectMessages":
+            return self.direct_topics.get(chat_id, {}).get(self.open_topic["direct_messages_chat_topic_id"], {})
         if (self.open_topic or {}).get("@type") != "messageTopicForum":
             return None
         return (self.topics.get(chat_id) or {}).get(self.open_topic.get("forum_topic_id")) or {}
@@ -273,6 +276,9 @@ class Model:
 
     def is_bot(self, chat_id):
         return (self.user_info(chat_id).get("type") or {}).get("@type") == "userTypeBot"
+
+    def direct_inbox_chat(self, chat_id):
+        return bool(self.group_of(chat_id).get("is_administered_direct_messages_group"))
 
     def is_forum(self, chat_id):
         return bool(self.group_of(chat_id).get("is_forum"))
@@ -536,6 +542,10 @@ class Model:
         chat_id = message.get("chat_id")
         if not message.get("is_outgoing") or self.user_of(chat_id) == self.me or self.kind(chat_id) == "channel":
             return None
+        tid = (message.get("topic_id") or {}).get("direct_messages_chat_topic_id")
+        if tid:
+            topic = self.direct_topics.get(chat_id, {}).get(tid)
+            return message["id"] <= topic.get("last_read_outbox_message_id", 0) if topic else None
         return message.get("id", 0) <= (self.chats.get(chat_id) or {}).get("last_read_outbox_message_id", 0)
 
     def message_words(self, message, now=None, sender=True, when=True):
@@ -873,6 +883,16 @@ class Model:
         topic.update({k: v for k, v in u.items() if k not in ("@type", "chat_id", "forum_topic_id")})
         topic["draft_message"] = u.get("draft_message")     # left out when there is none any more
         return [("topic", cid, tid)]
+
+    def on_updateDirectMessagesChatTopic(self, u):
+        topic = u["topic"]
+        cid, tid = topic["chat_id"], topic["id"]
+        topics = self.direct_topics.setdefault(cid, {})
+        if int(topic["order"]):
+            topics[tid] = topic
+        else:
+            topics.pop(tid, None)
+        return [("direct", cid, tid)]
 
     def on_updateSavedMessagesTopic(self, u):
         topic = u.get("topic") or {}

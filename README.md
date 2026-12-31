@@ -434,6 +434,14 @@ Control+N has your contacts, and buttons for a new group, channel,
 secret chat or contact, and for writing to a username. The main menu has
 them too.
 
+The main menu searches the posts of all public channels too, for words, a
+#hashtag or a $cashtag, with the free searches that Telegram gives you each
+day; it never spends Stars. Actions menu, in a channel, has Similar
+channels, and Direct messages when the channel takes them. In a channel
+you run, those open as the list of who wrote. In Saved Messages, a
+reaction is a tag; with Premium, Actions menu lists your tags, and finds
+what has one.
+
 A group with topics opens as the list of its topics. The comments of a
 channel's post open like a chat.
 

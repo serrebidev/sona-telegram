@@ -58,6 +58,7 @@ import tl  # noqa: E402
 from standin_account import Account  # noqa: E402
 from standin_calls import Calls  # noqa: E402
 from standin_chats import Chats  # noqa: E402
+from standin_discovery import Discovery  # noqa: E402
 from standin_messages import Messages  # noqa: E402
 from standin_people import People  # noqa: E402
 from standin_stories import Stories  # noqa: E402
@@ -76,7 +77,7 @@ class TdError(Exception):
         self.code = code
 
 
-class Standin(Chats, Messages, People, Stories, Calls, VoiceChats, Account):
+class Standin(Chats, Messages, People, Stories, Calls, VoiceChats, Account, Discovery):
     def __init__(self, out):
         self.out = out
         self.lock = threading.Lock()
@@ -99,6 +100,7 @@ class Standin(Chats, Messages, People, Stories, Calls, VoiceChats, Account):
         self.start_calls()
         self.start_voice()
         self.start_account()
+        self.start_discovery()
 
     # ----- saying things -----
     def problem(self, words):
