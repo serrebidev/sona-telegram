@@ -370,6 +370,10 @@ are said in words.
   file; vote in a poll.
 - Alt+F: forward it. Control+C: copy its words. Control+S: save its
   file in your Downloads folder.
+- Right-click a message or press Shift+F10 and choose Open containing
+  folder. Your file manager opens the folder holding Telegram's copy.
+  Telegram downloads it first if needed. Use Control+S to keep a separate
+  copy in Downloads.
 - Left arrow: say the message it replies to; twice goes to it.
 - Alt+W: when it was sent, who has seen it, and its reactions.
 - Alt+C: its words in a window, to read them line by line.

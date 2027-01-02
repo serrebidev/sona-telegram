@@ -201,6 +201,7 @@ class Actions:
         post = m.get("is_channel_post")
         text = bool(wording.text_of(content.get("text")) or wording.text_of(content.get("caption")))
         secret = self.model.is_secret(m["chat_id"])
+        file = attachment(m)[0]
         marks = can.get("can_mark_tasks_as_done") and self.model.options.get("is_premium")
         return [
             not service and not secret and (
@@ -230,9 +231,11 @@ class Actions:
             kind == "messageChecklist" and marks and ("Tasks...", lambda: self.tick_tasks(m)),
             None,
             can_play(m) and ("Play", lambda: self.play_here(m), "Space"),
-            attachment(m)[0] and (("Open in another program", lambda: self.open_attachment(m)) if can_play(m)
-                                  else ("Open", lambda: self.open_attachment(m), "Space")),
-            attachment(m)[0] and m.get("can_be_saved", True) and ("Save", self.key_save, keys.shortcut("save")),
+            file and (("Open in another program", lambda: self.open_attachment(m)) if can_play(m)
+                      else ("Open", lambda: self.open_attachment(m), "Space")),
+            file and m.get("can_be_saved") and can.get("can_be_saved", True) and not m.get("self_destruct_type") and (
+                menus.Mnemonic("Open containing _folder"), lambda: self.open_containing_folder(m)),
+            file and m.get("can_be_saved", True) and ("Save", self.key_save, keys.shortcut("save")),
             can.get("can_recognize_speech") and ("Write down what it says", lambda: self.to_words(m)),
             ocr.has_words(m) and (
                 "Read the words in the picture", lambda: self.read_picture(m), keys.shortcut("read_picture")),

@@ -1,0 +1,4 @@
+January 2, 2027
+
+Right-click a message with a file or press Shift+F10 and choose Open
+containing folder to find the file in your usual file manager.

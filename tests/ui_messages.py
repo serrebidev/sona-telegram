@@ -53,6 +53,15 @@ def opening(r):
     r.tab_order(forward)
 
 
+def containing_folder(r):
+    """Find the attachment without opening it or saving another copy."""
+    r.choose("Open containing folder")
+    r.requested("downloadFile", lambda q: q["file_id"] == 502, "fetch the selected file first")
+    r.job("xdg-open " + os.path.join(r.data, "files") + "\n", "open just the folder in the file manager")
+    if r.asked("openMessageContent") or os.path.exists(os.path.join(r.env["HOME"], "Downloads", "reading-list.txt")):
+        driver.fail("finding the file opened it or saved a copy")
+
+
 def buttons(r):
     """What can be done with the message: one Tab stop, arrows inside."""
     r.key("Tab")
@@ -277,7 +286,7 @@ def arriving(r):
 
 def run(r):
     r.open()
-    driver.through(r, opening, buttons, playing, replying, editing, deleting, copying, searching, arriving)
+    driver.through(r, opening, containing_folder, buttons, playing, replying, editing, deleting, copying, searching, arriving)
 
 
 if __name__ == "__main__":

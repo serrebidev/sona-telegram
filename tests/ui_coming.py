@@ -142,6 +142,8 @@ def once(r):
     r.expect("SAY One-time voice message, 3 seconds, not played", "a voice message to hear only once")
     r.key("End", "Up")
     r.expect("FOCUS list item|Self-destructing photo. ", "at the photo")
+    if "Open containing folder" in r.entries():
+        driver.fail("the menu exposes a protected photo's folder")
     r.key("ctrl+s")
     r.expect("SAY Saving restricted by sender or chat.", "it can't be saved")
     r.key("ctrl+c")

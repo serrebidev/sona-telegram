@@ -180,6 +180,32 @@ def progress(r):
     r.expect("SAY It could not be downloaded. Telegram said: file reference expired.", "one that can't be downloaded")
 
 
+def local_folder(r):
+    """An existing attachment, then the same one after its file went away."""
+    r.open_chat("Alice Example")
+    folder = os.path.join(r.tmp, "Music & voice")
+    os.mkdir(folder)
+    path = os.path.join(folder, "note.ogg")
+    with open(path, "wb") as f:
+        f.write(b"voice")
+    r.new(ALICE, 11055, {"@type": "messageVoiceNote", "is_listened": False, "voice_note": world.voice(1915, 3, path),
+                         "caption": world.text("")})
+    r.key("alt+2", "End")
+    r.on("list item|Voice message, 3 seconds", "at the local voice message")
+    r.key("shift+F10", "f")
+    r.job("xdg-open " + folder + "\n", "F in the menu opens the local file's folder")
+    if r.asked("downloadFile", lambda q: q["file_id"] == 1915):
+        driver.fail("the file was already here")
+    os.remove(path)
+    partial = world.a_file(1915, 12000)
+    partial["local"]["path"] = os.path.join(folder, "unfinished")
+    with open(partial["local"]["path"], "wb") as f:
+        f.write(b"part")
+    r.answer_next("downloadFile", partial)
+    r.choose("Open containing folder")
+    r.expect("SAY It could not be downloaded.", "a partial download does not open its folder")
+
+
 def pictures(r):
     """A photo and a video open and are saved; a contact; from Shared
     media too."""
@@ -352,7 +378,7 @@ def mouse(r):
 def run(r):
     r.open()
     driver.through(r, older_and_newer, folder_later, gone_messages, not_all, progress, pictures, back_and_forward,
-                   bots_of_a_group, joining, scheduled, closing, mouse)
+                   bots_of_a_group, joining, scheduled, closing, mouse, local_folder)
 
 
 if __name__ == "__main__":

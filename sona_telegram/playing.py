@@ -210,9 +210,17 @@ class Playing:
         if not f:
             self.announce("This message has no attachment.")
             return
-        local = f.get("local") or {}
-        if local.get("is_downloading_completed") and os.path.exists(local.get("path", "")):
-            then(local["path"], name)
+
+        def complete_path(file):
+            # An interrupted download can leave a path to an unfinished file.
+            local = file.get("local") or {}
+            path = local.get("path")
+            if local.get("is_downloading_completed") and path and os.path.isfile(path):
+                return path
+
+        path = complete_path(f)
+        if path:
+            then(path, name)
             return
         size = f.get("size") or f.get("expected_size") or 0
         self.announce("Downloading%s." % (", " + wording.size_words(size) if size > 5e6 else ""))
@@ -225,8 +233,8 @@ class Playing:
             if result.get("@type") == "error":
                 self.announce("It could not be downloaded. " + wording.error_words(result))
                 return
-            path = (result.get("local") or {}).get("path", "")
-            if path and os.path.exists(path):
+            path = complete_path(result)
+            if path:
                 then(path, name)
             else:
                 self.announce("It could not be downloaded.")
@@ -274,6 +282,16 @@ class Playing:
             self.was_opened(m, account)
             return False
         self.with_file(m, opened)
+
+    def open_containing_folder(self, m):
+        def show(path, name):
+            folder = os.path.dirname(os.path.abspath(path))
+            if notices.start(["xdg-open", folder]):
+                self.announce("Opening the folder containing %s." % name)
+            else:
+                self.announce("The folder could not be opened.")
+
+        self.with_file(m, show)
 
     def key_save(self):
         found = [m for m in self.acted_on() if attachment(m)[0]]

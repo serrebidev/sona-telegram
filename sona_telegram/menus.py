@@ -20,6 +20,10 @@ from gi.repository import Gdk, GLib, Gtk  # noqa: E402
 from . import notices  # noqa: E402
 
 
+class Mnemonic(str):
+    """A menu label with _ before its key. Leave underscores in user text alone."""
+
+
 class Check:
     def __init__(self, words, on, callback, radio=False):
         self.words, self.on, self.callback, self.radio = words, on, callback, radio
@@ -94,7 +98,11 @@ def item_of(entry):
         words = entry.words
     else:
         words, what = entry[:2]
-        item = Gtk.MenuItem(label=words)
+        if isinstance(words, Mnemonic):
+            item = Gtk.MenuItem.new_with_mnemonic(words)
+            words = words.replace("_", "", 1)
+        else:
+            item = Gtk.MenuItem(label=words)
         if hasattr(words, "said"):
             words = words.said
             item.get_accessible().set_name(words)
